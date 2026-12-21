@@ -1,0 +1,15 @@
+SYNTHETIC ONLY | Fictional Demo Group | FY 2023-2024 | CONSOLIDATED | ORIGINAL
+Fictional statements for offline software verification. No real company data.
+Page 1 | Profit and loss | Revenue from operations | 1200 | INR | CRORE | revenue.v1
+Page 2 | Operating notes | Operating profit | 195 | INR | CRORE | operating_profit.v1
+Page 3 | Profit and loss | Profit after tax | 150 | INR | CRORE | pat.v1
+Page 4 | Balance sheet | Total assets | 2300 | INR | CRORE | assets.v1
+Page 5 | Balance sheet | Total liabilities | 1300 | INR | CRORE | liabilities.v1
+Page 6 | Borrowings note | Total borrowings | 450 | INR | CRORE | borrowings.v1
+Page 7 | Balance sheet | Total equity | 1000 | INR | CRORE | equity.v1
+Page 8 | Balance sheet | Cash and cash equivalents | 165 | INR | CRORE | cash.v1
+Page 9 | Cash flows | Operating cash flow | 180 | INR | CRORE | cfo.v1
+Page 10 | Cash flows | Investing cash flow | -210 | INR | CRORE | cfi.v1
+Page 11 | Cash flows | Financing cash flow | 70 | INR | CRORE | cff.v1
+Page 12 | Cash flows | Cash capital expenditure | -150 | INR | CRORE | capex.v1
+Page 13 | EPS note | Basic EPS | 15.00 | INR | INR_PER_SHARE | basic_eps.v1

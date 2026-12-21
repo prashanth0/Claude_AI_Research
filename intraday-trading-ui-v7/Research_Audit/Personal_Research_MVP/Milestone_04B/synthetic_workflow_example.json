@@ -1,0 +1,28 @@
+{
+  "example_kind": "synthetic software demonstration",
+  "status": "COMPLETED",
+  "execution_mode": "DETERMINISTIC_LOCAL",
+  "evidence_mode": "SYNTHETIC_DEMO",
+  "instrument_scope_only": "RELIANCE-EQ",
+  "issuer_identity": "Fictional Demo Group · DEMO-ONLY",
+  "domain_status": {
+    "fundamental_analysis": "SUPPORTED_WITH_VERIFIED_SYNTHETIC_EVIDENCE"
+  },
+  "finding_example": {
+    "classification": "VERIFIED_OBSERVATION",
+    "statement": "revenue for FY 2024–25: 1500 INR crore.",
+    "citation_ids": [
+      "DEMO-FY-2025/revenue"
+    ],
+    "evidence_id": "DEMO-FY-2025",
+    "evidence_fingerprint": "73c2a2dfe354791c666f02f2ba6004fa9f1d78bcbe6e9c178e57662ad38c08d8",
+    "verification_status": "VERIFIED",
+    "verification_meaning": "Local record linkage only; not a verified fact about Reliance Industries."
+  },
+  "draft_hypotheses": [],
+  "limitations": [
+    "The instrument is only a scope key; the observations belong to the explicitly fictional DEMO-ONLY issuer.",
+    "Synthetic values are not market observations or Reliance Industries financial data.",
+    "No autonomous LLM reasoning, external network call, strategy evaluation, or performance claim occurred."
+  ]
+}

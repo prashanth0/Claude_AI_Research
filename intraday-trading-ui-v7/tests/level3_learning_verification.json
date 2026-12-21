@@ -1,0 +1,11 @@
+{
+  "feature": "V7 Level 3 measured workflow improvement",
+  "python_syntax": "PASS",
+  "test_agent_level3_learning_plus_experience": {"passed": 12, "failed": 0},
+  "test_level3_experience_provider_smoke": {"passed": 15, "failed": 0},
+  "angular_compiler_template_check": "PASS",
+  "full_production_bundle": "NOT_RUN_FOR_THIS_PATCH",
+  "browser_e2e": "NOT_RUN",
+  "live_provider": "NOT_RUN",
+  "safety_scope": "Promotion updates workflow preference metadata only; no model weights, source code, frozen V3.5, research outputs, or live orders are changed."
+}

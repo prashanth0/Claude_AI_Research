@@ -1,0 +1,21 @@
+﻿[
+  {"id":"p1","metric":"close","value":100,"unit":"INR","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":14,"published":14,"available":14},
+  {"id":"p2","metric":"close","value":104,"unit":"INR","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"v1","metric":"volume","value":1000,"unit":"shares","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":14,"published":14,"available":14},
+  {"id":"v2","metric":"volume","value":1400,"unit":"shares","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"release","metric":"notice","value":1,"unit":"event","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"sector1","metric":"sector","value":101,"unit":"index","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":14,"published":14,"available":14},
+  {"id":"sector2","metric":"sector","value":102,"unit":"index","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"macro1","metric":"rate","value":5,"unit":"percent","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":14,"published":14,"available":14},
+  {"id":"macro2","metric":"rate","value":5.25,"unit":"percent","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":14,"published":14,"available":14},
+  {"id":"fund1","metric":"ownership","value":12,"unit":"percent","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":14,"published":14,"available":14},
+  {"id":"fund2","metric":"ownership","value":13,"unit":"percent","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"obsolete","metric":"rate","value":4,"unit":"percent","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":1,"published":1,"available":1},
+  {"id":"revision","metric":"close","value":106,"unit":"INR","issuer":"DEMO-ONLY","synthetic":true,"version":2,"observed":15,"published":17,"available":18},
+  {"id":"wrong","metric":"close","value":999,"unit":"INR","issuer":"OTHER","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"fx","metric":"close","value":50,"unit":"USD","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"units","metric":"volume","value":2,"unit":"lots","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15},
+  {"id":"early","metric":"notice","value":1,"unit":"event","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":14},
+  {"id":"future","metric":"sector","value":111,"unit":"index","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":19,"published":19,"available":19},
+  {"id":"claim","metric":"causes","value":1,"unit":"claim","issuer":"DEMO-ONLY","synthetic":true,"version":1,"observed":15,"published":15,"available":15}
+]

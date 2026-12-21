@@ -1,0 +1,561 @@
+<div class="api-wait-overlay" *ngIf="startupLoading || apiWaiting" role="status" aria-live="polite"><div class="api-wait-card"><div class="api-spinner"></div><h2>{{startupLoading ? 'Connecting to the research API' : 'Waiting for the API response'}}</h2><p *ngIf="startupLoading">The initial research data can take a while to load. The app will continue automatically when the API responds.</p><p *ngIf="!startupLoading">The page will continue automatically when the API responds.</p><p *ngIf="startupLoading && startupError" class="api-wait-error">{{startupError}} Retrying automatically…</p></div></div>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand"><div class="logo">IQ</div><div><strong>Intraday Research Lab</strong><span>One place to collect, compare, research and improve baselines</span></div></div>
+    <div class="lab-switch"><button [class.active]="lab==='intraday'" (click)="switchLab('intraday')">Intraday</button><button [class.active]="lab==='delivery'" (click)="switchLab('delivery')">Delivery / Swing</button></div><div class="top-actions"><button class="auto" [class.on]="auto" (click)="toggleAuto()">● Auto Research {{auto?'ON':'OFF'}}</button><button class="run" (click)="lab==='delivery'?runDelivery():runToday()" [disabled]="apiWaiting||running||deliveryRunning">{{apiWaiting?'⏳ Waiting for API…':(lab==='delivery'? (deliveryRunning?'⏳ Delivery/Swing Running…':'▶ Run Delivery/Swing'):(running?'⏳ Intraday Running…':'▶ Run Intraday Research'))}}</button></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar"><button *ngFor="let n of nav" [class.active]="tab===n[0]" (click)="go(n[0])"><span>{{n[1]}}</span>{{n[2]}}</button><div class="side-note"><b>Official control</b><strong>V3.5</strong><small>Frozen · never silently changed</small></div><div class="side-help"><b>Research loop</b><small>Observe → compare → learn → discover → freeze</small></div></aside>
+    <main class="content">
+      <div class="page-head"><div><div class="crumb">INTRADAY TRADING LAB</div><h1>{{title}}</h1></div><div class="status" [class.running]="statusTone==='running'" [class.good]="statusTone==='good'"><span>●</span>{{statusText}}</div></div>
+      <div class="toast" *ngIf="message">{{message}} <button (click)="message=''">×</button></div>
+
+      <section *ngIf="lab==='delivery' && tab==='home'">
+        <div class="section-title"><div><div class="crumb">DELIVERY / SWING LAB</div><h2>Daily Research Control</h2><p>Runs the existing V1.36 → validation → V1.35 → validation pipeline. The UI does not replace the research logic.</p></div><div class="button-row"><button class="primary" (click)="runDelivery()" [disabled]="deliveryRunning">{{deliveryRunning?'⏳ Running…':'▶ Run Today’s Research'}}</button></div></div>
+        <div class="delivery-run-panel" [class.is-running]="deliveryRunning" [class.is-complete]="delivery?.run?.status==='SUCCEEDED'" [class.is-failed]="delivery?.run?.status==='FAILED'">
+          <div class="delivery-run-header"><div><span class="eyebrow">TODAY'S DELIVERY / SWING RESEARCH RUN</span>
+            <h2>{{deliveryRunning ? 'Updating the evidence for today' : delivery?.run?.status==='SUCCEEDED' ? 'Today’s evidence is updated' : delivery?.run?.status==='FAILED' ? 'Today’s run needs attention' : 'Ready for today’s evidence update'}}</h2>
+            <p>{{deliveryRunning ? 'Fresh market evidence is moving through the trusted V1.36 → V1.35 pipeline. Frozen research decisions are not being changed.' : delivery?.run?.status==='SUCCEEDED' ? 'Fresh market data was validated and the V1.35 prospective tracker was refreshed without retuning the frozen decisions.' : 'Run the daily pipeline to update market evidence and prospective maturity while keeping the research rules frozen.'}}</p>
+          </div><div class="run-state">{{deliveryRunning ? deliveryCurrentStep : delivery?.run?.status==='SUCCEEDED' ? '✓ RUN COMPLETE' : delivery?.run?.status==='FAILED' ? '! ACTION NEEDED' : 'READY'}}</div></div>
+          <div class="delivery-stagebar" aria-label="Delivery/Swing daily research stages">
+            <div class="delivery-stage" *ngFor="let step of deliverySteps" [class.stage-active]="step.active" [class.stage-done]="step.done" [class.stage-failed]="step.failed"><div class="stage-number">{{step.done ? '✓' : step.failed ? '!' : step.index}}</div><div class="stage-copy"><b>{{step.name}}</b><span>{{step.done ? 'Completed' : step.failed ? 'Failed' : step.active ? (step.status==='RETRYING' ? 'Retrying / checking data…' : 'Running now…') : 'Waiting'}}</span></div></div>
+          </div>
+          <div class="delivery-meaning">
+            <div><span>01</span><b>Refresh evidence</b><small>V1.36 brings the latest market data into the Delivery/Swing research universe.</small></div>
+            <div><span>02</span><b>Protect data quality</b><small>V1.36 validation gates the downstream tracker before research continues.</small></div>
+            <div><span>03</span><b>Measure maturity</b><small>V1.35 adds the latest completed market session to H20 / H40 / H60 prospective tracking.</small></div>
+            <div><span>04</span><b>Protect the experiment</b><small>V1.35 validation confirms frozen decisions, with no retuning or forward extrapolation.</small></div>
+          </div>
+        </div>
+        <div class="cards four delivery-outcomes"><div class="metric"><span>📈 Market evidence</span><b>{{delivery?.run?.steps?.[0]?.status||'READY'}}</b><small>V1.36 incremental update</small></div><div class="metric"><span>🛡 Data integrity</span><b>{{delivery?.run?.steps?.[1]?.status||'READY'}}</b><small>V1.36 validation gate</small></div><div class="metric"><span>📊 Prospective maturity</span><b>{{delivery?.run?.steps?.[2]?.status||'READY'}}</b><small>V1.35 H20 / H40 / H60 tracker</small></div><div class="metric"><span>🔒 Research integrity</span><b>{{delivery?.run?.steps?.[3]?.status||'READY'}}</b><small>V1.35 frozen-process validation</small></div></div>
+        <div class="panel" *ngIf="deliveryHealth"><h3>Delivery/Swing API</h3><p>{{deliveryHealth.delivery_root_exists?'Root found':'Root missing'}} · {{deliveryHealth.python_exists?'Python found':'Python missing'}}</p><small>Root: {{deliveryHealth.root}}</small></div>
+        <div class="panel" *ngIf="delivery?.run?.status==='FAILED'"><h3>Run failed</h3><p class="bad-text">{{delivery?.run?.error}}</p><pre class="run-log">{{delivery?.run?.output}}</pre><p>The UI preserves the exact command output. For a CSV EmptyDataError, the next run automatically retries V1.36 and probes the reported CSV with pandas before deciding the data is actually bad.</p></div>
+        <div class="panel"><div class="section-title compact"><div><h3>V1.35 Prospective Maturity</h3><p>These values come directly from v135_maturity_tracker.csv.</p></div><span class="pill">Mature outcomes: {{deliveryMatureCount}}</span></div><div class="baseline-day-list"><article *ngFor="let r of (delivery?.maturity||[])" class="day-baseline"><div class="state-icon">{{r.status==='MATURE'?'✓':'…'}}</div><div class="db-main"><b>{{r.market}} · {{r.horizon}}</b><small>Market sessions: {{r.market_sessions}}/{{r.required_sessions}}</small></div><div class="db-metrics"><b>{{r.status}}</b><span>baseline min {{r.baseline_min}} · balanced min {{r.balanced_min}}</span></div></article><div *ngIf="!(delivery?.maturity||[]).length" class="empty">No V1.35 report loaded yet.</div></div></div>
+        <div class="panel"><h3>Daily Pipeline</h3><div class="flow"><div><i>1</i><b>V1.36 Run</b><p>Update market data.</p></div><div><i>2</i><b>V1.36 Validate</b><p>Stop if invalid.</p></div><div><i>3</i><b>V1.35 Run</b><p>Update maturity tracker.</p></div><div><i>4</i><b>V1.35 Validate</b><p>Protect frozen decisions.</p></div></div></div>
+      </section>
+
+      <section *ngIf="lab==='intraday' && tab==='home'">
+        <div class="hero home-hero"><div><span class="eyebrow">YOUR RESEARCH CONTROL CENTER</span><h2>Don't wait for one strategy.<br><em>Run a living research portfolio.</em></h2><p>V3.5 is the official control. Every new hypothesis can become its own frozen candidate and receive the same future trading days. The system evaluates, compares, learns and proposes what to test next.</p><div class="hero-actions"><button class="primary big" (click)="go('days')">📅 See today’s evidence</button><button class="secondary big dark" (click)="go('research')">✨ Find better combinations</button><button class="secondary big dark" (click)="go('chat')">💬 Ask the project AI</button></div></div><div class="hero-stat"><span>Completed days</span><b>{{snapshot?.oos_days||0}}</b><small>of {{snapshot?.target_days||15}} first checkpoint</small></div></div>
+        <div class="cards four"><div class="metric"><span>🔒 Official baseline</span><b>V3.5</b><small>Reference control</small></div><div class="metric"><span>📅 Completed days</span><b>{{snapshot?.oos_days||0}}</b><small>Same market data for all</small></div><div class="metric"><span>🎯 Frozen candidates</span><b>{{snapshot?.parallel_baselines?.length||0}}</b><small>Observed in parallel</small></div><div class="metric"><span>🤖 Project AI</span><b>{{ai.configured?'Ready':'Fallback'}}</b><small>{{ai.configured?'AI provider connected':'Local project assistant available'}}</small></div></div>
+        <div class="home-grid">
+          <div class="panel next-step"><span class="eyebrow">WHAT SHOULD I DO NOW?</span><h2>{{snapshot?.oos_days ? 'Review the latest trading day' : 'Start the first research run'}}</h2><p *ngIf="snapshot?.oos_days">See how every baseline behaved, which ones were positive/negative, and which questions deserve investigation.</p><p *ngIf="!snapshot?.oos_days">Run Today’s Research after the market session. The system will collect evidence without changing V3.5.</p><button class="primary" (click)="snapshot?.oos_days ? go('days') : runToday()">{{snapshot?.oos_days?'Open Trading Days':'▶ Start Research'}}</button></div>
+          <div class="panel next-step"><span class="eyebrow">AUTONOMOUS RESEARCH</span><h2>Ask the AI to look for what is missing</h2><p>Evaluate current baselines, identify weak spots, search broader combinations and return candidates that can be frozen for future observation.</p><button class="primary" (click)="runResearchCycle()" [disabled]="researchRunning">{{researchRunning?'🔎 Researching…':'🧠 Run AI Research Cycle'}}</button></div>
+        </div>
+        <div class="section-title"><div><h2>How the lab works</h2><p>Every day is a new piece of evidence. No single candidate blocks the others.</p></div></div>
+        <div class="flow"><div><i>1</i><b>Collect</b><p>Get the completed NSE session data.</p></div><div><i>2</i><b>Evaluate</b><p>Run V3.5 and every eligible frozen candidate.</p></div><div><i>3</i><b>Compare</b><p>See positive, negative, no-signal and pending states.</p></div><div><i>4</i><b>Research</b><p>AI asks what worked, failed or is missing.</p></div><div><i>5</i><b>Freeze</b><p>Approve exact new rules and observe them in parallel.</p></div></div>
+        <div class="panel explanation"><h3>What “positive” and “negative” mean</h3><div class="explain-grid"><div><b class="good-text">🟢 Positive</b><p>The baseline produced qualifying signals and their combined forward return was positive <b>after the configured cost</b>.</p></div><div><b class="bad-text">🔴 Negative</b><p>The baseline produced signals but their combined forward return was negative after cost.</p></div><div><b class="wait-text">🟡 Pending</b><p>The baseline is eligible for that day but has not been evaluated yet.</p></div><div><b>⚪ No signal</b><p>The rule was evaluated, but nothing qualified. That is different from a loss.</p></div></div></div>
+      </section>
+
+      <section *ngIf="lab==='intraday' && tab==='days'">
+        <div class="section-title"><div><h2>Trading Days</h2><p>Select a day to see exactly how V3.5 and every candidate behaved.</p></div><div class="button-row"><button class="secondary" (click)="runAllEvaluations()" [disabled]="evaluating">{{evaluating?'⏳ Evaluating all…':'▶ Evaluate all completed days'}}</button><span class="pill">{{days.length}} collected days</span></div></div>
+        <div class="info-banner"><b>What does “Evaluate all” do?</b><span>It runs each completed day through the exact frozen rule of V3.5 and every eligible candidate. It calculates signals, win rate, gross/net forward return, costs and comparison against V3.5. It does not change any rule.</span></div>
+        <div class="day-tabs"><button *ngFor="let d of days" [class.selected]="selectedDay===d.date" (click)="openDay(d)"><b>{{d.date}}</b><span>{{d.status}}</span><small>{{d.stock_days}}/10 files · {{d.signal_window_complete||0}}/10 signal-window complete</small></button><div *ngIf="!days.length" class="empty">No completed prospective days yet.</div></div>
+        <div *ngIf="day" class="detail-card"><div class="detail-head"><div><span class="eyebrow">TRADING DAY</span><h2>{{day.date}}</h2><p>{{day.collection.stock_days}}/10 stock files · {{day.collection.complete}}/10 full-session candle coverage · {{day.collection.signal_window_complete||0}}/10 signal-window complete.</p></div><div class="button-row"><button class="secondary" (click)="runDayEvaluation()" [disabled]="evaluating">{{evaluating?'⏳ Evaluating…':'▶ Evaluate this day'}}</button><button class="primary" (click)="investigateDay()">🔎 Research this day</button></div></div>
+          <div class="action-explainer"><b>Evaluate this day</b><span>Executes every eligible frozen rule on {{selectedDay}}.</span><b>Research this day</b><span>Creates a research question from the day's behaviour. It does not tune the rule using that day's result.</span></div>
+          <div class="section-title compact"><div><h3>How every baseline performed on {{selectedDay}}</h3><p>Green/red shows the net forward result of that baseline's qualifying signals after cost.</p></div></div>
+          <div class="baseline-day-list"><article *ngFor="let e of dayReport?.baselines" class="day-baseline" [class.pos]="e.status==='POSITIVE'" [class.neg]="e.status==='NEGATIVE'" [class.pending]="e.status==='PENDING'" (click)="openBaselineById(e.baseline_id)"><div class="state-icon">{{e.status==='POSITIVE'?'↑':e.status==='NEGATIVE'?'↓':e.status==='NO_SIGNAL'?'•':e.status==='PENDING'?'…':'—'}}</div><div class="db-main"><b>{{e.name}}</b><small>{{e.official?'Official V3.5':'Frozen candidate'}} · {{e.signals||0}} signals</small></div><div class="db-metrics"><b *ngIf="e.net_return!==null && e.net_return!==undefined" [class.good-text]="e.net_return>0" [class.bad-text]="e.net_return<0">{{(e.net_return*100)|number:'1.2-2'}}%</b><b *ngIf="e.net_return===null || e.net_return===undefined">—</b><span>{{e.label}}</span></div><div class="db-vs" *ngIf="e.vs_v35!==null && e.vs_v35!==undefined">Vs V3.5: {{(e.vs_v35*100)|number:'1.2-2'}}%</div><span class="arrow">›</span></article><div *ngIf="!dayReport" class="empty">Loading baseline results…</div></div>
+          <div class="stock-grid"><button class="stock" *ngFor="let s of day.descriptive_stock_stats" (click)="openStock(s)"><b>{{s.ticker.replace('-EQ','')}}</b><span>{{s.candles}} candles · {{(s.coverage*100)|number:'1.1-1'}}%</span><strong *ngIf="s.return_full_session!==null" [class.good-text]="s.return_full_session>0" [class.bad-text]="s.return_full_session<0">{{(s.return_full_session*100)|number:'1.2-2'}}% session move</strong><em>Open stock view →</em></button></div>
+          <div *ngIf="selectedStock" class="stock-detail"><div class="detail-head"><div><span class="eyebrow">STOCK DETAIL</span><h3>{{selectedStock.ticker}} · {{selectedStock.day}}</h3><p>Demat-style intraday view: price path, signal points and each baseline's signal outcome.</p></div><button class="secondary" (click)="quick('Analyze '+selectedStock.ticker+' on '+selectedStock.day+' and explain what worked, what failed and what new research question is justified.')">💬 Ask AI</button></div><div class="chart-toolbar"><span>Intraday price path</span><small>Signal markers use the actual parameterized evaluator.</small></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" class="market-chart"><polyline [attr.points]="sparkPoints(selectedStock.series)" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"></polyline><ng-container *ngFor="let b of selectedStock.baselines"><ng-container *ngFor="let sig of b.signals"><circle *ngIf="signalPoint(selectedStock.series,sig) as p" [attr.cx]="p.x" [attr.cy]="p.y" r="1.8" [class.signal-positive]="sig.net_return>0" [class.signal-negative]="sig.net_return<=0"></circle></ng-container></ng-container></svg><div class="chart-legend"><span>━━ Price</span><span>● Signal entry</span><span>🟢 profitable forward result</span><span>🔴 losing forward result</span></div><div class="stock-baseline-status"><div *ngFor="let e of selectedStock.baselines" class="compare-row"><div><b>{{e.name}}</b><small>{{e.official?'Official V3.5':'Frozen candidate'}}</small></div><div><b *ngIf="e.metrics?.signal_count!==undefined">{{e.metrics.signal_count}} signals</b><span [class.ok]="e.status==='EVALUATED'">{{e.status==='EVALUATED' ? ((e.metrics?.net_return*100)|number:'1.2-2')+'% net' : 'No signal / pending'}}</span></div></div></div></div>
+        </div><div *ngIf="!day" class="empty large">Select a trading day above. Start with the newest completed day.</div>
+      </section>
+
+      <section *ngIf="lab==='intraday' && tab==='baselines'">
+        <div class="panel">
+          <div class="section-title compact">
+            <div><h3>Historical duplicate review preview</h3><p>These nine relationships are proposals only. This read-only preview does not record approval, activate mappings, hide baselines, or change historical records.</p></div>
+            <button class="secondary" (click)="loadBaselineResolutionPreview()" [disabled]="resolutionPreviewLoading">{{resolutionPreviewLoading?'Checking…':'Refresh preview'}}</button>
+          </div>
+          <div class="empty" *ngIf="resolutionPreviewLoading">Checking proposal identities against the current registry and resolution ledger…</div>
+          <div class="empty" *ngIf="resolutionPreviewError" role="alert">{{resolutionPreviewError}}</div>
+          <div class="empty" *ngIf="resolutionPreview?.status==='CONFLICT'" role="alert">The proposal does not match the current registry or ledger. No relationship is eligible for review.</div>
+          <div class="baseline-day-list" *ngIf="resolutionPreview && !resolutionPreviewError">
+            <div *ngFor="let group of resolutionPreview.groups">
+              <div class="section-title compact"><div><h4>{{group.group_id}}</h4><p>Representative: {{group.representative_id}} · Fingerprint: {{group.canonical_rule_fingerprint}}</p></div><span class="pill">{{group.status}}</span></div>
+              <article *ngFor="let relationship of group.relationships" class="day-baseline">
+                <div class="db-main"><b>{{relationship.source_baseline_id}} → {{relationship.proposed_representative_id}}</b><small>Approval: {{relationship.approval_state}} · Activation: {{relationship.activation_state}}</small></div>
+                <div class="button-row"><button class="secondary" (click)="openBaselineById(relationship.source_baseline_id)">View original</button><button class="secondary" (click)="openBaselineById(relationship.proposed_representative_id)">View representative</button></div>
+              </article>
+            </div>
+          </div>
+          <div *ngIf="resolutionPreview && !resolutionPreviewError">
+            <div class="section-title compact"><div><h4>Complete registry inventory</h4><p>{{resolutionPreview.registry_record_count}} registry records · {{resolutionPreview.registry_inventory_status}}</p></div></div>
+            <div class="baseline-day-list">
+              <article *ngFor="let record of resolutionPreview.registry_inventory" class="day-baseline">
+                <div class="db-main"><b>{{record.baseline_id}}</b><small>{{record.classification}}</small><small *ngIf="record.reason">{{record.reason}}</small></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section *ngIf="lab==='intraday' && tab==='baselines'">
+        <div class="section-title"><div><h2>Baselines</h2><p>Think of each card as a separate trading rule being observed in parallel.</p></div><button class="primary" (click)="runResearchCycle()" [disabled]="researchRunning">{{researchRunning?'🔎 Researching…':'🧠 Find what to improve'}}</button></div>
+        <div class="baseline-grid"><article class="baseline-card official" (click)="openBaseline(baselines[0])"><div class="badge">OFFICIAL · IMMUTABLE</div><h2>V3.5</h2><p>{{snapshot?.frozen_hypothesis}}</p><div class="baseline-footer"><b>{{snapshot?.oos_days||0}} days</b><span>10 stocks</span><span>🔒 Cannot delete</span></div></article><article class="baseline-card" *ngFor="let b of baselines.slice(1);trackBy:trackById" (click)="openBaseline(b)"><div class="badge candidate">FROZEN CANDIDATE</div><button class="delete" title="Delete candidate" (click)="$event.stopPropagation();deleteBaseline(b)">🗑</button><h2>{{b.name}}</h2><p>{{b.hypothesis}}</p><div class="baseline-footer"><b>{{b.observation_start||'—'}}</b><span>10 stocks</span><span>Click for full health</span></div></article></div>
+        <div *ngIf="false && selectedBaseline" class="baseline-detail"><div class="detail-head"><div><span class="eyebrow">BASELINE DETAIL</span><h2>{{selectedBaseline.baseline.name}}</h2><p>{{selectedBaseline.baseline.hypothesis}}</p></div><div class="button-row"><button class="secondary" (click)="reviewBaseline()">🛡 Check / improve</button><button class="secondary" (click)="quick('Explain '+selectedBaseline.baseline.baseline_id+' in simple language and compare it with V3.5.')">💬 Ask AI</button></div></div><div class="detail-stats"><div><span>Days covered</span><b>{{selectedBaseline.days_observed?.length||0}}</b></div><div><span>Days evaluated</span><b>{{selectedBaseline.evaluations?.days_evaluated||0}}</b></div><div><span>Signals</span><b>{{selectedBaseline.evaluations?.signals||0}}</b></div><div><span>Win rate</span><b>{{selectedBaseline.evaluations?.win_rate!==null && selectedBaseline.evaluations?.win_rate!==undefined ? ((selectedBaseline.evaluations.win_rate*100)|number:'1.0-1')+'%' : '—'}}</b></div><div><span>Avg. net return / signal</span><b [class.good-text]="selectedBaseline.evaluations?.average_signal_return>0" [class.bad-text]="selectedBaseline.evaluations?.average_signal_return<0">{{selectedBaseline.evaluations?.average_signal_return!==null && selectedBaseline.evaluations?.average_signal_return!==undefined ? ((selectedBaseline.evaluations.average_signal_return*100)|number:'1.2-2')+'%' : '—'}}</b></div><div><span>Avg. signal vs V3.5</span><b [class.good-text]="selectedBaseline.evaluations?.difference_vs_v35>0" [class.bad-text]="selectedBaseline.evaluations?.difference_vs_v35<0">{{selectedBaseline.evaluations?.difference_vs_v35!==null && selectedBaseline.evaluations?.difference_vs_v35!==undefined ? ((selectedBaseline.evaluations.difference_vs_v35*100)|number:'1.2-2')+'%' : '—'}}</b></div></div>
+          <div class="status-strip"><span>Observation: <b>{{selectedBaseline.baseline.observation_start||'from V3.5 start'}}</b></span><span>Engine: <b>Parameterized rule engine</b></span><span>Forward horizon: <b>{{selectedBaseline.evaluation_contract?.forward_minutes||5}} min</b></span><span>Cost: <b>{{(selectedBaseline.evaluation_contract?.round_trip_cost||0)*100|number:'1.2-3'}}%</b></span></div>
+          <div class="evidence-chart"><div class="chart-head"><div><h3>Day-by-day average net signal return</h3><p>Each bar is the average return per accepted signal after cost, not portfolio performance.</p></div><span *ngIf="!selectedBaseline.chart_series?.length" class="pending">No evaluated days yet</span></div><div *ngIf="selectedBaseline.chart_series?.length" class="bars"><div class="bar-col" *ngFor="let x of selectedBaseline.chart_series"><div class="bar-space"><div class="bar" [class.positive]="x.return>=0" [class.negative]="x.return<0" [style.height.px]="barHeight(x.return)"></div></div><small>{{x.date}}</small><b>{{(x.return*100)|number:'1.2-2'}}%</b></div></div><div *ngIf="!selectedBaseline.chart_series?.length" class="chart-empty">This is pending until an eligible completed day is run through the parameterized evaluator.</div></div>
+          <div class="daily-status-grid"><div *ngFor="let x of selectedBaseline.daily_status" class="mini-day" [class.pos]="x.status==='POSITIVE'" [class.neg]="x.status==='NEGATIVE'" [class.pending]="x.status==='PENDING'"><b>{{x.day||x.date}}</b><span>{{x.label}}</span><strong *ngIf="x.metrics?.total_signal_return!==undefined">{{(x.metrics.total_signal_return*100)|number:'1.2-2'}}%</strong></div></div>
+          <div *ngIf="baselineReview" class="review-box"><h3>🛡 What should we do with this baseline?</h3><p><b>{{baselineReview.recommendation}}</b></p><div class="review-columns"><div><h4>Checks</h4><ul><li *ngFor="let x of baselineReview.checks">{{x}}</li></ul></div><div><h4>Add / remove / update ideas</h4><ul><li *ngFor="let x of baselineReview.changes_to_consider">{{x}}</li></ul></div></div></div>
+          <div class="detail-columns"><div><h3>What it changes</h3><ul><li *ngFor="let x of selectedBaseline.baseline.proposed_changes">{{x}}</li></ul><h3>Why this rule exists</h3><p>{{selectedBaseline.baseline.why_considered||'Official frozen reference baseline.'}}</p></div><div><h3>Exact rule</h3><pre *ngIf="hasRenderableStoredRule(selectedBaseline.baseline);else unavailableExactRule" class="rule-box">{{selectedBaseline.baseline.rule_spec|json}}</pre><ng-template #unavailableExactRule><p>Exact rule unavailable: stored rule specification is missing or invalid</p></ng-template><h3>Validation still required</h3><ul><li *ngFor="let x of selectedBaseline.baseline.required_validation">{{x}}</li></ul></div></div></div>
+      </section>
+
+      <section *ngIf="lab==='intraday' && tab==='research'">
+        <button type="button" class="secondary" (click)="go('research-agent')">Open evidence research agent</button>
+        <div class="research-hero"><div><span class="eyebrow">AI RESEARCH LAB</span><h2>Find, understand and freeze stronger ideas</h2><p>The AI first inspects every frozen baseline and its factor construction, excludes frozen and previously proposed combinations, then searches only for genuinely new executable combinations.</p></div><button class="primary big" (click)="refreshCandidates()" [disabled]="busyCandidates">{{busyCandidates?'🔎 Searching…':'✨ Find better combinations'}}</button></div>
+        <div class="cycle-panel"><div><b>Autonomous research cycle</b><span>Evaluate all completed days → check weak baselines → search new combinations → return recommendations.</span></div><label><input type="checkbox" [(ngModel)]="autoFreeze"> Allow this cycle to automatically freeze up to 5 new candidates</label><button class="primary" (click)="runResearchCycle()" [disabled]="researchRunning">{{researchRunning?'⏳ Running…':'▶ Run cycle'}}</button></div>
+        <div class="candidate-count" *ngIf="candidates.length">{{candidates.length}} NEW research ideas · frozen baselines and previously proposed combinations are excluded. Click <b>Why?</b> to see the factors and reasoning.</div>
+        <div class="candidate-list"><article class="candidate clickable" *ngFor="let c of candidates;trackBy:trackById" (click)="openCandidate(c)"><div class="candidate-top"><span>{{c.change_type}}</span><div><span class="pill">{{c.status||'PROPOSED'}}</span><button class="secondary" (click)="$event.stopPropagation();toggleCandidate(c)">{{expandedCandidate===c?'Hide':'Why this idea?'}}</button><button class="primary" (click)="$event.stopPropagation();freezeCandidate(c)">🔎 Review rule & freeze</button></div></div><h2>{{c.title}}</h2><p>{{c.hypothesis}}</p><div class="tags"><span *ngFor="let x of (c.factors||[])">{{x}}</span><span *ngFor="let x of c.proposed_changes">{{x}}</span></div><div class="reasoning" *ngIf="expandedCandidate===c"><div><h4>Why considered</h4><p>{{c.why_considered}}</p></div><div><h4>Research basis</h4><ul><li *ngFor="let x of c.research_basis">{{x}}</li></ul></div><div><h4>Backend reasoning</h4><ol><li *ngFor="let x of c.backend_reasoning">{{x}}</li></ol></div><div><h4>Exact executable rule</h4><pre class="rule-box">{{c.rule_spec|json}}</pre></div><div><h4>Validation gates</h4><ul><li *ngFor="let x of c.validation">{{x}}</li></ul></div><div><h4>Guardrails</h4><ul><li *ngFor="let x of c.guardrails">{{x}}</li></ul></div></div></article><div *ngIf="!candidates.length" class="empty large">No new combinations are currently available from the bounded research space. Frozen and already-proposed combinations are intentionally excluded.</div></div>
+        <div *ngIf="cycle" class="cycle-result"><h3>Latest research cycle: {{cycle.cycle_id}}</h3><div class="cycle-metrics"><span><b>{{cycle.candidate_count}}</b> ideas</span><span><b>{{cycle.baseline_count}}</b> baselines checked</span><span><b>{{cycle.frozen_count}}</b> auto-frozen</span></div><div *ngFor="let r of cycle.recommendations" class="recommendation"><b>{{r.type}}</b><p>{{r.message}}</p><ul><li *ngFor="let a of r.actions">{{a}}</li></ul></div></div>
+      </section>
+
+      <app-evidence-readiness *ngIf="lab==='intraday' && tab==='evidence-readiness'"></app-evidence-readiness>
+      <app-mcp-readiness *ngIf="lab==='intraday' && tab==='research-tools'"></app-mcp-readiness>
+      <section *ngIf="lab==='intraday' && tab==='offline-brief'" class="offline-brief-page">
+        <div class="research-hero offline-brief-hero"><div><span class="eyebrow">OFFLINE RESEARCH</span><h2>Build a Research Brief</h2><p>Review dated sources and gaps with deterministic local checks. No AI model or provider is called.</p></div></div>
+        <div class="note offline-brief-note">Only admitted historical evidence can support a finding. <button type="button" class="ghost" (click)="go('evidence-readiness')">Check Evidence Readiness</button></div>
+        <div *ngIf="offlineBriefLoading" class="empty" role="status">Loading supported instruments and research domains…</div>
+        <div *ngIf="offlineBriefError" class="empty offline-brief-error" role="alert">{{offlineBriefError}}</div>
+        <div *ngIf="offlineBriefOptions" class="saved-brief-tools">
+          <button type="button" class="ghost" data-testid="reliance-scope" (click)="loadFinancialObjective()" [disabled]="offlineBriefSubmitting">Use Reliance three-year scope</button>
+          <label>Saved task ID <input name="savedBriefId" [(ngModel)]="savedBriefId" placeholder="Paste the task ID" maxlength="36"></label>
+          <button type="button" data-testid="reopen-task" class="ghost" [disabled]="offlineBriefSubmitting || !savedBriefId.trim()" (click)="reopenOfflineBrief()">Reopen saved task</button>
+        </div>
+        <cross-lab></cross-lab>
+        <external-lab></external-lab>
+        <event-lab></event-lab>
+        <fundamental-lab></fundamental-lab>
+        <technical-lab></technical-lab>
+        <form *ngIf="offlineBriefOptions" class="panel offline-brief-form" (ngSubmit)="runOfflineBrief()">
+          <label>Stock or instrument
+            <select name="offlineBriefInstrument" [(ngModel)]="offlineBriefInstrument">
+              <option *ngFor="let item of offlineBriefOptions.instruments" [value]="item.symbol">{{item.symbol}} · {{item.exchange}}</option>
+            </select>
+          </label>
+          <label>Research objective
+            <textarea name="offlineBriefObjective" [(ngModel)]="offlineBriefObjective" rows="3" maxlength="500" placeholder="What would you like the brief to investigate?"></textarea>
+          </label>
+          <fieldset>
+            <legend>Research domains</legend>
+            <label *ngFor="let domain of offlineBriefOptions.domains" class="offline-domain-choice">
+              <input type="checkbox" [checked]="offlineBriefDomains.includes(domain.value)" (change)="toggleOfflineBriefDomain(domain.value, $event)">
+              {{domain.label}}
+            </label>
+          </fieldset>
+          <label class="offline-domain-choice"><input name="includeDemo" type="checkbox" [(ngModel)]="offlineDemo">
+            Show fictional examples for RELIANCE-EQ · Choose fundamental analysis for annual statements or technical analysis for volume.
+          </label>
+          <button class="primary" type="submit" [disabled]="offlineBriefSubmitting||offlineBriefObjective.trim().length<5||!offlineBriefDomains.length">{{offlineBriefSubmitting?'Building offline brief…':'Create Research Brief'}}</button>
+        </form>
+        <app-research-workspace *ngIf="offlineBriefOptions" [options]="offlineBriefOptions"></app-research-workspace>
+        <div *ngIf="offlineBriefTask as task" class="panel offline-brief-result" aria-live="polite">
+          <div class="offline-brief-result-head"><div><span class="eyebrow">RESEARCH TASK · {{task.status}}</span><h2>{{task.instrument}} · {{task.exchange}}</h2><p>{{task.research_objective}}</p><small>Task ID: {{task.task_id}}</small></div><span class="offline-mode-pill">{{task.execution_mode}}</span></div>
+          <p data-testid="saved-state" role="status">{{savedBriefMessage}}</p>
+          <p *ngIf="task.brief.financial_status==='UNAVAILABLE'" role="status" class="note" data-testid="unavailable">Financial brief unavailable · No genuine financial evidence admitted</p>
+          <app-filing-coverage [rows]="task.brief.filing_coverage"></app-filing-coverage>
+          <p class="offline-brief-date">Completed {{task.completed_at}} · Historical evidence dates, if present, appear on each source reference.</p>
+          <app-financial-brief *ngIf="task.brief.financials as financial" [report]="financial"></app-financial-brief>
+          <app-financial-brief *ngIf="task.brief.synthetic_financials as demo" [report]="demo"></app-financial-brief>
+          <section *ngIf="task.brief.synthetic_examples.length" class="note" data-testid="synthetic-examples">
+            <h3>Synthetic demonstration only</h3>
+            <p>Invented values for testing. Excluded from all market findings.</p>
+            <article *ngFor="let example of task.brief.synthetic_examples" class="offline-finding">
+              <b>{{example.statement}}</b><br><small>{{example.citation_id}} · {{example.record}}</small>
+            </article>
+          </section>
+          <p class="note" *ngIf="task.brief.include_synthetic && !task.brief.synthetic_financials && !task.brief.synthetic_examples.length">No synthetic example matches the selected sources. Choose RELIANCE-EQ with technical or fundamental analysis.</p>
+          <div class="offline-brief-columns">
+            <section><h3>Research domains</h3><article *ngFor="let domain of task.brief.domains" class="offline-domain-status"><b>{{domain.label}}</b><span class="pill">{{domain.status}}</span><small>{{domain.explanation}}</small></article></section>
+            <section><h3>Evidence-backed findings</h3><p data-testid="attribution-semantics" class="note">Observed facts describe cited evidence; previously validated findings report prior results; inferences are interpretations. None of these labels alone establishes causality, predictive contribution or portfolio performance. Missing evidence is unresolved, not zero.</p><div *ngIf="!task.research_findings.length" class="empty">No verified findings are available for this request. No market claim or performance result was generated.</div><article *ngFor="let finding of task.research_findings" class="offline-finding"><b>{{finding.classification}}</b><p>{{finding.statement}}</p><small>{{finding.citation_ids.join(', ')}} · {{finding.record}}</small></article>
+              <h3>Draft hypotheses</h3><div *ngIf="!task.draft_hypotheses.length" class="empty">No draft hypotheses were created because there is not enough eligible evidence.</div><article *ngFor="let hypothesis of task.draft_hypotheses" class="offline-finding"><b>{{hypothesis.status}}</b><p>{{hypothesis.statement}}</p><small *ngFor="let limitation of hypothesis.limitations">{{limitation}}</small></article>
+            </section>
+          </div>
+          <section class="offline-brief-sources"><h3>Evidence references</h3><p>Catalog entries explain exclusions. An admission decision identifies a reviewed record. A matching SHA-256 establishes content integrity, not source authenticity or usage rights. Synthetic examples remain demonstration-only.</p><article *ngFor="let source of task.data_provenance" class="offline-source"><div><b>{{source.source_identifier}}</b><span class="pill">{{source.verification_status}}</span></div><small>{{source.reference_role}} · {{source.source_artifact}} · {{source.instrument}} · {{source.observation_period||'observation period unavailable'}}</small><code *ngIf="source.evidence_fingerprint">SHA-256 {{source.evidence_fingerprint}}</code><small *ngFor="let limitation of source.known_limitations">{{limitation}}</small></article><div *ngIf="!task.data_provenance.length" class="empty">No matching local evidence record was found.</div></section>
+          <div class="offline-brief-columns">
+            <section><h3>Missing information</h3><ul><li *ngFor="let item of task.missing_information">{{item}}</li></ul></section>
+            <section><h3>Contradictory evidence</h3><p *ngIf="!task.contradictory_evidence.length">No conflicting source references were found for this instrument.</p><ul><li *ngFor="let item of task.contradictory_evidence">{{item.source_identifier}} · {{item.source_artifact}} · {{item.verification_status}}</li></ul></section>
+          </div>
+          <section><h3>Limitations</h3><ul><li *ngFor="let item of task.limitations">{{item}}</li></ul></section>
+        </div>
+      </section>
+
+      <section *ngIf="lab==='intraday' && tab==='research-agent'" class="research-agent-page" data-testid="research-agent-page">
+        <div class="research-hero">
+          <div><span class="eyebrow">AI RESEARCH</span><h2>Research Agent</h2><p>Choose a provider and review its access before running a task.</p></div>
+          <span class="offline-mode-pill">Local MCP · No trading</span>
+        </div>
+        <div *ngIf="researchAgentLoading" class="empty" role="status">Loading local Research Agent capabilities…</div>
+        <div *ngIf="researchAgentError" class="empty offline-brief-error" role="alert">{{researchAgentError}}</div>
+        <cross-lab [agent]="true" (selection)="routeOptions.cross=$event"></cross-lab>
+        <external-lab [agent]="true" (selection)="routeOptions.external=$event"></external-lab>
+        <event-lab [agent]="true" (selection)="routeOptions.event=$event"></event-lab>
+        <fundamental-lab [agent]="true" (selection)="routeOptions.fundamental=$event"></fundamental-lab>
+        <technical-lab [agent]="true" (selection)="routeOptions.technical=$event"></technical-lab>
+        <form *ngIf="researchAgentReadiness" class="panel research-agent-form" (ngSubmit)="runResearchAgent()">
+          <label>Research provider
+            <select name="researchProvider" [ngModel]="providerId" (ngModelChange)="chooseResearchProvider($event)" [disabled]="researchAgentRunning || researchAgentSubmitting">
+              <option *ngFor="let p of researchAgentReadiness.providers" [value]="p.id">{{p.name}} · {{p.ready?'Ready':'Blocked'}}</option>
+            </select>
+          </label>
+          <div class="research-agent-subsection" *ngIf="selectedResearchProvider as provider" data-testid="provider-status" role="status">
+            <b>{{provider.mode==='GENUINE_LLM'?'Genuine AI · launch blocked':'Offline simulation · ready'}}</b>
+            <p>{{provider.auth}} <button type="button" *ngIf="provider.id==='codex'" class="secondary" [disabled]="checkingAuth" (click)="checkCodexSignIn()">{{checkingAuth?'Checking…':'Check subscription status'}}</button></p>
+            <small *ngIf="provider.id==='codex'">Checks ChatGPT sign-in and included usage through the local Codex app-server. No research prompt is sent.</small>
+            <p>{{provider.reason}}</p>
+            <div *ngIf="provider.mode==='GENUINE_LLM'">
+              Proposed subscription limits · {{researchAgentReadiness.subscription_limits.sessions}} session · {{researchAgentReadiness.subscription_limits.max_model_requests}} model requests · {{researchAgentReadiness.subscription_limits.max_total_tokens}} total tokens · {{researchAgentReadiness.subscription_limits.max_output_tokens_per_call}} tokens per reply · {{researchAgentReadiness.subscription_limits.max_tool_calls}} MCP calls · {{researchAgentReadiness.subscription_limits.max_duration_seconds}} seconds · $0 additional spending · No paid fallback
+            </div>
+            <div *ngIf="provider.mode==='DETERMINISTIC_LOCAL'">
+              <span *ngIf="!routing">{{researchAgentReadiness.limits.max_tool_calls}} MCP calls · {{researchAgentReadiness.limits.max_duration_seconds}} seconds · $0 · No external model</span>
+              <button type="button" class="secondary" (click)="loadFictionalResearch()" data-testid="load-fictional">Use Fictional Demo Group</button>
+            </div>
+          </div>
+          <section class="research-agent-subsection" data-testid="provider-management">
+            <h3>Subscription readiness</h3>
+            <article *ngFor="let p of subscriptionProviders" class="offline-finding">
+              <b>{{p.name}} · Genuine execution blocked</b>
+              <p>{{p.auth}}. {{p.reason}}</p>
+              <small>Eligibility unverified · Included usage, quota, credits and reset unavailable · No current reading</small>
+              <small>Isolation {{p.id==='codex'?'partial':'untested'}} · Billing protection unverified · V7 local MCP {{researchAgentTask?.discovered_tools?.length===7?'verified on selected task':'checked at task start'}}</small>
+            </article>
+            <ng-container *ngIf="researchAgentReadiness.provider_execution_readiness as readiness">
+              <div class="offline-finding">
+                <b>{{readiness.verdict}}</b>
+                <p>Execution authorized · {{readiness.execution_authorized ? 'yes' : 'no'}} · Live factories · {{readiness.provider_factories | json}}</p>
+                <details *ngFor="let p of readiness.providers">
+                  <summary>{{p.name}} · {{p.state}}</summary>
+                  <div *ngFor="let gate of p.gates">
+                    <b>{{gate.requirement}} · {{gate.state}}</b>
+                    <p>{{gate.evidence}}</p>
+                    <small>Owner action · {{gate.owner_action}}</small>
+                  </div>
+                </details>
+              </div>
+            </ng-container>
+            <fieldset *ngIf="providerId==='deterministic_fixture'" [disabled]="researchAgentRunning || researchAgentSubmitting">
+              <legend>Provider routing</legend>
+              <label class="offline-domain-choice"><input type="checkbox" name="routing" [ngModel]="routing" (ngModelChange)="configureRouting($event)">Simulate subscription routing with fictional evidence</label>
+              <ng-container *ngIf="routing">
+                <label>Initial preference
+                  <select name="preference" [(ngModel)]="routeOptions.preference">
+                    <option value="auto">Automatic · Codex first if tied</option>
+                    <option value="codex">Prefer Codex</option>
+                    <option value="copilot">Prefer GitHub Copilot</option>
+                  </select>
+                </label>
+                <label>Deterministic simulation
+                  <select name="scenario" [(ngModel)]="routeOptions.scenario">
+                    <option value="steady">Both available</option>
+                    <option value="switch">Starting provider exhausted</option>
+                    <option value="round_trip">Switch twice after recovery</option>
+                    <option value="pause">Both exhausted after two tools</option>
+                    <option value="rate">Rate limit</option>
+                    <option value="temporary">Temporary outage</option>
+                  </select>
+                </label>
+                <label class="offline-domain-choice"><input type="checkbox" name="failover" [(ngModel)]="routeOptions.failover">Automatic failover</label>
+                <label class="offline-domain-choice"><input type="checkbox" name="autoResume" [(ngModel)]="routeOptions.auto_resume">Resume on an eligible recovery signal within the original authorization</label>
+                <small>20 MCP calls · 300 active seconds · 24 simulated requests · 4 sessions · 3 switches · $0 · No external AI</small>
+              </ng-container>
+            </fieldset>
+          </section>
+          <div *ngIf="researchAgentEvidenceMode==='SYNTHETIC_DEMO'" class="note research-agent-note">Fictional Demo Group · Synthetic evidence only · No company or market claims</div>
+          <label *ngIf="researchAgentEvidenceMode==='ACTUAL_ONLY'">Stock or instrument
+            <select name="researchAgentInstrument" [(ngModel)]="researchAgentInstrument">
+              <option *ngFor="let instrument of researchAgentReadiness.supported_instruments" [value]="instrument">{{instrument}} · NSE</option>
+            </select>
+          </label>
+          <label>Research objective
+            <textarea name="researchAgentObjective" [readOnly]="routing" [(ngModel)]="researchAgentObjective" rows="3" maxlength="500" required placeholder="Describe the question to investigate"></textarea>
+          </label>
+          <ng-container *ngIf="providerId==='deterministic_fixture' && !routing">
+          <fieldset>
+            <legend>Research domains</legend>
+            <label *ngFor="let domain of researchAgentReadiness.supported_domains" class="offline-domain-choice">
+              <input type="checkbox" [checked]="researchAgentDomains.includes(domain)" (change)="toggleResearchAgentDomain(domain, $event)">
+              {{domain.replaceAll('_',' ')}}
+              <span class="pill" *ngIf="!researchAgentReadiness.evidence_backed_tool_domains.includes(domain)">evidence unavailable</span>
+            </label>
+          </fieldset>
+          <label>Evidence source
+            <select name="researchAgentEvidenceMode" [ngModel]="researchAgentEvidenceMode" (ngModelChange)="changeEvidence($event)">
+              <option value="ACTUAL_ONLY">Actual evidence only — abstain when unavailable</option>
+              <option value="SYNTHETIC_DEMO">Synthetic demo — fictional fixtures only</option>
+            </select>
+          </label>
+          <label class="offline-domain-choice">
+            <input name="researchAgentUseHistory" type="checkbox" [(ngModel)]="researchAgentUseHistory">
+            Include local research history after revalidating its citations
+          </label>
+          </ng-container>
+          <button class="primary" type="submit" [disabled]="!selectedResearchProvider?.ready || researchAgentRunning || researchAgentSubmitting || researchAgentLoading || !researchAgentObjective.trim() || !researchAgentDomains.length">
+            {{researchAgentSubmitting?'Starting or cancelling…':(selectedResearchProvider?.ready?'Run offline simulation':'Provider unavailable')}}
+          </button>
+        </form>
+        <section class="research-agent-task-list" *ngIf="researchAgentReadiness">
+          <div class="ledger-head"><div><h3>Saved local tasks</h3><p>Opening a completed task rechecks citations without starting another research session.</p></div><button class="secondary" type="button" (click)="refreshResearchAgentTasks()">Refresh tasks</button></div>
+          <div *ngIf="!researchAgentTasks.length" class="empty">No Research Agent tasks have been saved.</div>
+          <button *ngFor="let saved of researchAgentTasks" type="button" class="research-agent-task-row" [disabled]="researchAgentRunning || researchAgentSubmitting" (click)="openResearchAgentTask(saved.task_id)">
+            <span><b>{{saved.evidence_mode==='SYNTHETIC_DEMO'?'Fictional evidence':saved.instrument}}</b> · {{saved.model_provider}} · {{saved.objective}}</span><span class="pill">{{saved.status}}</span>
+          </button>
+        </section>
+        <section *ngIf="researchAgentTask as task" class="panel research-agent-result" aria-live="polite" data-testid="research-agent-result">
+          <header class="offline-brief-result-head">
+            <div><span class="eyebrow">TASK · {{task.status}}</span><h2>{{task.evidence_mode==='SYNTHETIC_DEMO'?'Fictional Demo Group':task.instrument+' · '+task.exchange}}</h2><p>{{task.objective}}</p><small>{{task.task_id}} · {{task.created_at}} · {{task.completed_at||'in progress'}}</small></div>
+            <span class="offline-mode-pill">{{task.execution_mode}} · {{task.evidence_mode}}</span>
+          </header>
+          <section *ngIf="task.checkpoint?.analysis as report" class="research-agent-subsection" data-testid="domain-report">
+            <span class="eyebrow">FICTIONAL EVIDENCE ? {{report.status}} coverage</span>
+            <cross-lab *ngIf="report.cross_lab as savedCross" [saved]="savedCross"></cross-lab>
+            <external-lab *ngIf="report.external_lab as savedExternal" [saved]="savedExternal"></external-lab>
+            <event-lab *ngIf="report.event_lab as savedEvent" [saved]="savedEvent"></event-lab>
+            <fundamental-lab *ngIf="report.fundamental_lab as savedFinancial" [saved]="savedFinancial"></fundamental-lab>
+            <technical-lab *ngIf="report.technical_lab as labReport" [saved]="labReport"></technical-lab>
+            <h3>Research domains ? {{report.coverage}}</h3>
+            <p>{{report.instrument.issuer}} ? {{report.instrument.market}} ? {{report.instrument.currency}} ? {{report.horizon}}</p>
+            <small>As of {{report.as_of}} ? {{report.instrument.zone}} ? No market inference</small>
+            <details *ngFor="let d of report.domains; index as i" [attr.data-domain]="d.name">
+              <summary style="cursor:pointer;padding:8px 0"><b>{{d.name}}</b> ? {{d.status}} ? {{d.observations.length}} observations</summary>
+              <p>{{report.plan[i].question}}</p>
+              <small>{{d.quality}} ? {{report.plan[i].engine}}</small>
+              <p *ngIf="report.plan[i].dependencies.length">Depends on {{report.plan[i].dependencies.join(', ')}}</p>
+              <p *ngIf="d.missing.length">Missing evidence ? {{d.missing.join(', ')}}</p>
+              <p *ngFor="let conflict of d.conflicts">Conflict ? {{conflict}}</p>
+              <p *ngFor="let finding of d.findings">{{finding.text}} <small>[{{finding.citations.join(', ')}}]</small></p>
+              <p *ngFor="let calc of d.calculations">{{calc.text}} ? {{calc.method}} <small>[{{calc.citations.join(', ')}}]</small></p>
+              <p *ngFor="let h of d.hypotheses">{{h.status}} ? {{h.statement}} [{{h.citations.join(', ')}}]<br>Validation ? {{h.validation}}</p>
+              <p *ngFor="let limit of d.limitations">{{limit}}</p>
+              <small *ngIf="d.observations.length">Evidence ? {{d.observations.join(', ')}}</small>
+            </details>
+            <details><summary>Excluded evidence</summary><p *ngFor="let row of report.rejected | keyvalue">{{row.key}} ? {{row.value}}</p></details>
+          </section>
+          <section *ngIf="task.checkpoint as cp" class="research-agent-subsection" data-testid="route-progress">
+            <b>Deterministic simulation · {{researchAgentRunning?'Active':'Last'}} provider {{cp.owner||'pending'}}</b>
+            <p>Codex {{cp.states['codex']||'pending'}} · {{cp.requests['codex']}} steps · Copilot {{cp.states['copilot']||'pending'}} · {{cp.requests['copilot']}} steps</p>
+            <p>Completed {{cp.completed.join(', ')||'none'}} · Pending {{cp.pending.join(', ')||'none'}}</p>
+            <p>Remaining {{cp.remaining.tools}} MCP calls · {{cp.remaining.seconds | number:'1.0-1'}} seconds · {{cp.remaining.requests}} simulated requests · {{cp.remaining.sessions}} sessions · {{cp.remaining.transitions}} switches</p>
+            <small>Last evidence check {{cp.verified_at||'pending'}}</small>
+            <h3>Provider history</h3>
+            <p *ngFor="let item of cp.transitions">{{item.previous||'Start'}} → {{item.provider}} · {{item.reason}} · {{item.tools}} tools completed · {{item.requests}} simulated requests</p>
+            <div *ngIf="task.status==='PAUSED'">
+              <p>{{cp.pause_reason}} · {{cp.options.auto_resume&&!expiredSimulation?'Eligible signals resume this simulation automatically':'Renew simulated authorization to continue'}}</p>
+              <ng-container *ngFor="let p of subscriptionProviders">
+                <button type="button" class="secondary" *ngIf="cp.options.failover||!cp.owner||p.id===cp.owner" [disabled]="researchAgentSubmitting || !cp.remaining.sessions || !cp.remaining.seconds || !cp.remaining.requests || !cp.remaining.tools"
+                  [attr.data-recover]="p.id" (click)="recoverSimulation(p.id,!cp.options.auto_resume||expiredSimulation)">{{cp.options.auto_resume&&!expiredSimulation?'Simulate recovery':'Renew and resume simulation'}} · {{p.name}}</button>
+              </ng-container>
+              <button type="button" class="secondary" (click)="cancelResearchAgentTask()" [disabled]="researchAgentSubmitting">Cancel paused task</button>
+            </div>
+          </section>
+          <div class="research-agent-subsection" data-testid="research-usage">
+            <b>{{task.model_provider}} · {{task.model_name}}</b>
+            <p>{{task.attempted_tools || task.tool_calls.length}} tool attempts · {{task.verified_citation_ids.length}} verified citations</p>
+            <span *ngIf="task.execution_mode==='DETERMINISTIC_LOCAL'">Simulation · {{task.model_calls}} policy steps · 0 AI calls · $0</span>
+            <span *ngIf="task.execution_mode==='GENUINE_LLM'">{{task.model_calls}} model turns · {{task.input_tokens || task.output_tokens ? task.input_tokens+' input / '+task.output_tokens+' output tokens':'Token usage unavailable'}} · Billing unconfirmed</span>
+            <details><summary>Discovered MCP tools ({{task.discovered_tools.length}})</summary>{{task.discovered_tools.join(', ')}}</details>
+          </div>
+          <p *ngIf="task.user_message" class="note" role="status">{{task.user_message}}</p>
+          <p *ngIf="task.error_code" class="note offline-brief-error" role="alert">{{task.error_code}}</p>
+          <div *ngIf="task.status==='PENDING' || task.status==='PLANNING' || task.status==='RUNNING'" class="button-row">
+            <span role="status">Task is {{task.status.toLowerCase()}}. Only bounded local research tools are running.</span>
+            <button type="button" class="secondary" (click)="cancelResearchAgentTask()" [disabled]="researchAgentSubmitting">Cancel task</button>
+          </div>
+          <details *ngIf="task.plan_revisions.length>1"><summary>Plan history</summary>
+            <article *ngFor="let revision of task.plan_revisions"><b>Revision {{revision.revision}}</b> {{revision.revision_reason}}
+              <p *ngFor="let step of revision.tasks">{{step.objective}}</p>
+            </article>
+          </details>
+          <section *ngIf="task.interpretations.length"><h3>{{task.checkpoint?'Simulated':'Model'}} interpretations · review required</h3>
+            <article *ngFor="let note of task.interpretations">{{note.origin_provider||''}} {{note.text}} <small>{{note.citation_ids.join(', ')}}</small></article>
+          </section>
+          <section *ngIf="task.plan" class="research-agent-subsection">
+            <h3>Research plan · revision {{task.plan.revision}}</h3>
+            <p *ngIf="task.plan.revision_reason">{{task.plan.revision_reason}}</p>
+            <article *ngFor="let step of task.plan.tasks" class="offline-finding"><b>{{step.title}}</b><p>{{step.objective}}</p><small>Candidate local tools: {{step.candidate_tools.join(', ')||'none'}}</small></article>
+          </section>
+          <div class="offline-brief-columns">
+            <section><h3>Evidence-backed findings</h3>
+              <div *ngIf="!task.findings.length" class="empty">No verified findings are available. Unsupported or expired citations are not presented as facts.</div>
+              <article *ngFor="let finding of task.findings" class="offline-finding">
+                <b>{{finding.classification}} · {{finding.verification_status}} · {{finding.evidence_mode}}</b>
+                <p>{{finding.statement}}</p><small>{{finding.research_domain}} · {{finding.observation_period||'period not specified'}}</small>
+                <small>Citations: {{finding.citation_ids.join(', ')}}</small>
+                <code *ngIf="finding.fingerprint">Evidence SHA-256 {{finding.fingerprint}}</code>
+              </article>
+            </section>
+            <section><h3>Research domains</h3>
+              <article *ngFor="let domain of task.domain_status | keyvalue" class="offline-domain-status"><b>{{domain.key.replaceAll('_',' ')}}</b><span class="pill">{{domain.value}}</span></article>
+              <h3>Draft hypotheses</h3>
+              <div *ngIf="!task.draft_hypotheses.length" class="empty">No draft hypotheses were returned.</div>
+              <article *ngFor="let hypothesis of task.draft_hypotheses" class="offline-finding"><b>{{hypothesis.status}} · not a verified finding</b><p>{{hypothesis.statement}}</p><small>Citations: {{hypothesis.supporting_citation_ids.join(', ')||'none'}}</small><small *ngFor="let limitation of hypothesis.limitations">{{limitation}}</small></article>
+            </section>
+          </div>
+          <section class="research-agent-subsection"><h3>Local tool activity</h3>
+            <article *ngFor="let call of task.tool_calls" class="offline-domain-status"><b>{{call.name}}</b><span class="pill">{{call.status}}</span><small>{{call.explanation}}</small><details><summary>Execution summary</summary><code>{{call.summary|json}}</code></details></article>
+            <p *ngIf="!task.tool_calls.length">No tool calls completed yet.</p>
+          </section>
+          <div class="offline-brief-columns">
+            <section><h3>Missing information</h3><ul><li *ngFor="let item of task.missing_information">{{item}}</li></ul></section>
+            <section><h3>Contradictory evidence / rejected claims</h3><ul><li *ngFor="let item of task.contradictory_evidence">{{item}}</li><li *ngFor="let item of task.unsupported_claims">{{item}}</li></ul><p *ngIf="!task.contradictory_evidence.length && !task.unsupported_claims.length">No contradiction or unsupported claim was recorded.</p></section>
+          </div>
+          <section><h3>Limitations</h3><ul><li *ngFor="let item of task.limitations">{{item}}</li></ul></section>
+        </section>
+      </section>
+
+      <section *ngIf="lab==='intraday' && tab==='chat'" class="chat-page"><div class="chat-intro"><div><span class="eyebrow">PROJECT AI · LEVEL 2 + LEVEL 3</span><h2>Research-aware & agentic chat</h2><p>Ask questions against the live project evidence, or ask the agent to execute a bounded research task. The agent can evaluate, compare and create hypotheses, but <b>never freezes a candidate without your approval.</b></p></div><span class="ai-status" [class.good]="ai.configured">● {{ai.configured?'AI connected':'Project assistant / AI fallback'}}</span></div><div class="chat-modes"><button [class.active]="chatMode==='research-aware'" (click)="setChatMode('research-aware')">🔎 Research-aware</button><button [class.active]="chatMode==='agentic'" (click)="setChatMode('agentic')">🤖 Agentic research</button><span>{{chatMode==='research-aware'?'Reads project evidence and explains it.':'Executes evaluation + comparison + candidate discovery. Human approval still required to freeze.'}}</span></div><div class="quick"><button (click)="quick('What is the current V3.5 frozen baseline and what exactly does it test?')">What is V3.5?</button><button (click)="quick('Compare the latest completed trading day across every baseline. Tell me positive, negative, no-signal and pending states.')">Compare latest day</button><button (click)="quick('Which baseline is currently strongest and what evidence supports that?')">Strongest baseline</button><button (click)="setChatMode('agentic');chatInput='Investigate what we should improve in the current research and discover new candidate combinations.'">🧠 Find what to improve</button></div><div class="chatbox"><div class="messages"><div *ngIf="!chatMessages.length" class="welcome"><div class="assistant-avatar">AI</div><h3>Ask anything about the lab</h3><span>Level 2: “Why did RELIANCE not qualify on October 7?”</span><span>Level 3: “Investigate what V3.5 is missing and create new candidates.”</span></div><div *ngFor="let m of chatMessages" class="msg" [class.user]="m.role==='user'"><div class="bubble"><small *ngIf="m.role==='assistant'">{{m.mode==='AGENTIC_RESEARCH'?'AGENTIC RESEARCH':m.mode==='DAILY_BASELINE_COMPARISON'?'DAILY EVIDENCE REPORT':'RESEARCH-AWARE AI'}}</small>
+<ng-container *ngIf="m.presentation?.type==='daily-baseline-comparison' && m.presentation?.report as report; else standardChatAnswer">
+  <section class="chat-report">
+    <header class="chat-report-head"><div><span class="chat-report-kicker">DATED EVALUATOR EVIDENCE</span><h3>Daily baseline comparison</h3><p>{{report.day}} · {{report.baselines?.length||0}} baselines including frozen V3.5</p></div><span class="chat-report-contract">{{report.evaluation_contract?.forward_minutes||5}} min horizon</span></header>
+    <div class="chat-status-grid">
+      <div class="chat-status-tile status-positive"><span>Positive</span><b>{{report.status_counts?.POSITIVE||0}}</b></div>
+      <div class="chat-status-tile status-negative"><span>Negative</span><b>{{report.status_counts?.NEGATIVE||0}}</b></div>
+      <div class="chat-status-tile status-nosignal"><span>No signal</span><b>{{report.status_counts?.NO_SIGNAL||0}}</b></div>
+      <div class="chat-status-tile status-pending"><span>Pending</span><b>{{report.status_counts?.PENDING||0}}</b></div>
+      <div class="chat-status-tile"><span>Flat</span><b>{{report.status_counts?.FLAT||0}}</b></div>
+      <div class="chat-status-tile"><span>Failed</span><b>{{report.status_counts?.FAILED||0}}</b></div>
+      <div class="chat-status-tile status-stale"><span>Re-evaluate</span><b>{{report.status_counts?.STALE||0}}</b></div>
+      <div class="chat-status-tile"><span>Not started</span><b>{{report.status_counts?.NOT_STARTED||0}}</b></div>
+    </div>
+    <div class="chat-report-table-wrap"><table class="chat-report-table"><thead><tr><th>Baseline</th><th>Daily state</th><th>Signals accepted</th><th>Avg. net / signal</th><th>Win rate</th><th>Cost</th><th>Selection vs V3.5</th></tr></thead><tbody>
+      <tr *ngFor="let b of report.baselines; trackBy: trackById"><td><div class="chat-baseline-name">{{b.name}}</div><code>{{b.baseline_id}}</code><span *ngIf="b.official" class="official-tag">OFFICIAL</span></td><td><span class="chat-state" [ngClass]="chatStateClass(b.status)">{{b.label||b.status}}</span></td><td>{{b.signals===null||b.signals===undefined?'—':b.signals}}<small *ngIf="b.raw_qualifying_signals!==null&&b.raw_qualifying_signals!==undefined" class="chat-table-sub">{{b.raw_qualifying_signals}} qualified before overlap filter</small></td><td>{{b.average_net_return!==null&&b.average_net_return!==undefined?((b.average_net_return*100)|number:'1.3-3')+'%':'—'}}</td><td>{{b.win_rate!==null&&b.win_rate!==undefined?((b.win_rate*100)|number:'1.1-1')+'%':'—'}}</td><td>{{b.cost!==null&&b.cost!==undefined?(b.cost|number:'1.3-4'):'—'}}</td><td><span *ngIf="b.baseline_id==='V3.5'">Reference</span><span *ngIf="b.baseline_id!=='V3.5' && b.same_signal_set_as_v35===true" class="selection-match">Same signals as V3.5</span><span *ngIf="b.baseline_id!=='V3.5' && b.same_signal_set_as_v35===false">{{b.signals_overlapping_v35}} overlap</span><span *ngIf="b.baseline_id!=='V3.5' && (b.same_signal_set_as_v35===null||b.same_signal_set_as_v35===undefined)">Not comparable yet</span></td></tr>
+    </tbody></table></div>
+    <div class="chat-report-notes"><b>How to read this:</b><ul><li>Positive/Negative/Flat is based on average net return per non-overlapping signal after configured costs.</li><li>The sum of signal returns is not account or portfolio return. Portfolio return is not calculated because position sizing and capital allocation are not defined.</li><li>New signals on the same ticker are skipped while its earlier five-minute observation is open.</li><li>Older results using the previous overlapping-signal method are marked for re-evaluation and are not mixed with current-method results.</li></ul><p>Research/paper evidence only — not a live-trading recommendation.</p></div>
+  </section>
+</ng-container>
+<ng-template #standardChatAnswer><div class="chat-answer" [innerHTML]="formatChatContent(m.content)"></div></ng-template>
+<div *ngIf="m.retrieval && (m.retrieval|json)!=='{}' && m.mode!=='DAILY_BASELINE_COMPARISON'" class="provenance">Evidence retrieved for this answer.</div></div></div><div *ngIf="chatBusy" class="msg"><div class="bubble thinking"><span></span><span></span><span></span> {{chatMode==='agentic'?'Running research…':'Analyzing evidence…'}}</div></div></div><div class="composer"><textarea #chatBox [(ngModel)]="chatInput" (keydown)="handleEnter($event)" (click)="$event.stopPropagation()" placeholder="Ask a research question or describe a research task…"></textarea><div class="composer-actions"><span>Enter to send · Shift+Enter for new line · V3.5 stays frozen</span><div><button class="secondary" (click)="setChatMode('agentic')">🤖 Agent mode</button><button class="primary send" (click)="chatMode==='agentic'?runAgenticFromChat():ask()" [disabled]="chatBusy||!chatInput.trim()">{{chatMode==='agentic'?'Run research ↑':'Ask AI ↑'}}</button></div></div></div></div><section class="agent-governance" *ngIf="governance">
+  <div class="governance-head"><div><span class="eyebrow">P1 · RESEARCH GOVERNANCE</span><h3>Frozen-reference protection & agent permissions</h3><p>Policy is visible before you ask the agent to execute work. This is a local research workbench, not a hardened multi-user security boundary.</p></div><span class="governance-active">● {{governance.status}}</span></div>
+  <div class="governance-grid"><div><b>Frozen reference</b><strong *ngFor="let ref of governance.frozen_references">{{ref.id}} · {{ref.status}}</strong><small>Agent rewrite: {{governance.agent_permissions?.rewrite_frozen_reference===false?'Blocked by policy':'Not explicitly restricted'}}</small></div><div><b>Allowed automatically</b><span>Inspect evidence · evaluate existing rules · compare baselines · propose candidates</span></div><div><b>Approval boundary</b><span>Candidate freezing remains a separate explicit UI action. Frozen-rule changes, source-code edits, and consequential writes are not exposed as automatic agent tools in this P1 build.</span></div></div>
+  <details class="governance-principles"><summary>View all active research principles</summary><ul><li *ngFor="let principle of governance.principles">{{principle}}</li></ul></details>
+</section>
+<section class="agent-ledger-panel">
+  <div class="ledger-head"><div><span class="eyebrow">PERSISTENT TASK LEDGER</span><h3>Research tasks & checkpoints</h3><p>Completed tasks are loaded from the backend ledger; opening a record does not rerun research.</p></div><button class="secondary" (click)="refreshAgentWorkspace()" [disabled]="taskHistoryLoading">{{taskHistoryLoading?'Refreshing…':'↻ Refresh'}}</button></div>
+  <div *ngIf="taskHistoryError" class="ledger-error">{{taskHistoryError}}</div>
+  <div *ngIf="!agentTasks.length && !taskHistoryLoading" class="ledger-empty">No saved agent tasks found yet. Research-aware chat messages are not automatically research runs.</div>
+  <div class="ledger-table-wrap" *ngIf="agentTasks.length"><table class="ledger-table"><thead><tr><th>Task</th><th>Status</th><th>Started</th><th>Steps</th><th>Evidence</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let task of agentTasks"><td><b>{{task.task_id}}</b><small>{{task.question}}</small></td><td><span class="ledger-status" [class.ledger-failed]="task.status==='FAILED'" [class.ledger-partial]="task.status==='PARTIAL_SUCCESS'">{{task.status}}</span></td><td>{{task.started_at||'—'}}</td><td>{{task.steps?.length||0}}</td><td>{{task.evidence_manifest?.evaluation_rows||0}} rows · {{task.evidence_manifest?.candidate_count||0}} candidates</td><td><button class="secondary" (click)="openTask(task)">Inspect</button> <button class="secondary" (click)="continueTask(task)">Continue</button></td></tr></tbody></table></div>
+  <div *ngIf="selectedTask" class="selected-task-detail"><div class="ledger-head"><div><b>{{selectedTask.task_id}} · {{selectedTask.status}}</b><p>{{selectedTask.question}}</p></div><button class="secondary" (click)="selectedTask=null">Close details</button></div><div class="agent-steps"><div *ngFor="let st of selectedTask.steps" class="agent-step"><b>{{st.status==='SUCCEEDED'?'✓':st.status==='FAILED'?'!':'·'}}</b><span><strong>{{st.step}}</strong>{{st.detail}}</span></div></div><div class="verification-box"><b>Verification: {{selectedTask.verification?.status||'Not recorded'}}</b><ul><li *ngFor="let check of selectedTask.verification?.checks">{{check}}</li></ul><p *ngFor="let limitation of selectedTask.verification?.limitations">Limitation: {{limitation}}</p></div><details><summary>Evidence manifest and checkpoints</summary><pre>{{selectedTask.evidence_manifest|json}}</pre><pre>{{selectedTask.checkpoints|json}}</pre></details></div>
+</section>
+<div *ngIf="agentTask" class="agent-task-panel"><div><span class="eyebrow">LATEST AGENT TASK</span><h3>{{agentTask.task_id}} · {{agentTask.status}}</h3><p>{{agentTask.question}}</p></div><div class="agent-steps"><div *ngFor="let st of agentSteps" class="agent-step"><b>{{st.status==='SUCCEEDED'?'✓':'!'}}</b><span><strong>{{st.step}}</strong>{{st.detail}}</span></div></div><div class="agent-policy"><b>🔒 Approval boundary:</b> the agent may evaluate and create candidate hypotheses, but freezing a candidate remains a manual action in AI Research.</div><div class="verification-box"><b>Verification: {{agentTask.verification?.status||'Not recorded'}}</b><span>Evidence: {{agentTask.evidence_manifest?.evaluation_rows||0}} evaluation rows · {{agentTask.evidence_manifest?.candidate_count||0}} candidates · {{agentTask.evidence_manifest?.completed_days?.length||0}} completed days</span><ul><li *ngFor="let check of agentTask.verification?.checks">{{check}}</li></ul><p *ngFor="let limitation of agentTask.verification?.limitations">Limitation: {{limitation}}</p></div><div *ngIf="agentTask.candidates?.length" class="button-row"><button class="primary" (click)="go('research')">Review {{agentTask.candidates.length}} candidates → AI Research</button></div></div></section>
+
+      
+      <!-- Baseline detail modal -->
+      <div class="modal-backdrop" *ngIf="baselineModalOpen && selectedBaseline" (click)="closeBaselineModal()">
+        <div class="research-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+          <div class="modal-head">
+            <div>
+              <span class="eyebrow">{{selectedBaseline.baseline.official_baseline ? 'OFFICIAL FROZEN BASELINE' : 'FROZEN CANDIDATE'}}</span>
+              <h2>{{selectedBaseline.baseline.name}}</h2>
+              <p>{{selectedBaseline.baseline.hypothesis}}</p>
+            </div>
+            <button class="modal-close" (click)="closeBaselineModal()">✕</button>
+          </div>
+          <div class="modal-scroll">
+            <div class="modal-summary-grid">
+              <div><span>Days observed</span><b>{{selectedBaseline.days_observed?.length||0}}</b></div>
+              <div><span>Days evaluated</span><b>{{selectedBaseline.evaluations?.days_evaluated||0}}</b></div>
+              <div><span>Signals</span><b>{{selectedBaseline.evaluations?.signals||0}}</b></div>
+              <div><span>Win rate</span><b>{{selectedBaseline.evaluations?.win_rate!==null && selectedBaseline.evaluations?.win_rate!==undefined ? ((selectedBaseline.evaluations.win_rate*100)|number:'1.0-1')+'%' : '—'}}</b></div>
+              <div><span>Avg. net return / signal</span><b [class.good-text]="selectedBaseline.evaluations?.average_signal_return>0" [class.bad-text]="selectedBaseline.evaluations?.average_signal_return<0">{{selectedBaseline.evaluations?.average_signal_return!==null && selectedBaseline.evaluations?.average_signal_return!==undefined ? ((selectedBaseline.evaluations.average_signal_return*100)|number:'1.2-2')+'%' : '—'}}</b></div>
+              <div><span>Avg. signal vs V3.5</span><b [class.good-text]="selectedBaseline.evaluations?.difference_vs_v35>0" [class.bad-text]="selectedBaseline.evaluations?.difference_vs_v35<0">{{selectedBaseline.evaluations?.difference_vs_v35!==null && selectedBaseline.evaluations?.difference_vs_v35!==undefined ? ((selectedBaseline.evaluations.difference_vs_v35*100)|number:'1.2-2')+'%' : '—'}}</b></div>
+            </div>
+            <div class="modal-section">
+              <h3>📅 Observation status</h3>
+              <div class="status-strip">
+                <span>Started: <b>{{selectedBaseline.baseline.observation_start||'V3.5 research start'}}</b></span>
+                <span>Engine: <b>{{selectedBaseline.engine||'Parameterized rule engine'}}</b></span>
+                <span>Forward: <b>{{selectedBaseline.evaluation_contract?.forward_minutes||5}} min</b></span>
+                <span>Cost: <b>{{(selectedBaseline.evaluation_contract?.round_trip_cost||0)*100|number:'1.2-3'}}%</b></span>
+              </div>
+            </div>
+            <div class="modal-section">
+              <h3>📊 Day-by-day average net signal return</h3>
+              <div *ngIf="selectedBaseline.chart_series?.length" class="bars modal-bars">
+                <div class="bar-col" *ngFor="let x of selectedBaseline.chart_series">
+                  <div class="bar-space"><div class="bar" [class.positive]="x.return>=0" [class.negative]="x.return<0" [style.height.px]="barHeight(x.return)"></div></div>
+                  <small>{{x.date}}</small><b>{{(x.return*100)|number:'1.2-2'}}%</b>
+                </div>
+              </div>
+              <div *ngIf="!selectedBaseline.chart_series?.length" class="chart-empty">No genuine strategy evaluation is available yet. This baseline remains pending until an eligible completed day is evaluated.</div>
+            </div>
+            <div class="modal-section">
+              <h3>🧠 Why this baseline exists</h3>
+              <p>{{selectedBaseline.baseline.why_considered||'V3.5 is the official frozen reference baseline.'}}</p>
+              <div class="detail-columns">
+                <div><h4>What changed</h4><ul><li *ngFor="let x of selectedBaseline.baseline.proposed_changes">{{x}}</li></ul></div>
+                <div><h4>Research basis</h4><ul><li *ngFor="let x of selectedBaseline.baseline.research_basis">{{x}}</li></ul></div>
+              </div>
+            </div>
+            <div class="modal-section">
+              <h3>⚙️ Exact rule</h3>
+              <pre *ngIf="hasRenderableStoredRule(selectedBaseline.baseline);else unavailableModalExactRule" class="rule-box">{{selectedBaseline.baseline.rule_spec|json}}</pre>
+              <ng-template #unavailableModalExactRule><p>Exact rule unavailable: stored rule specification is missing or invalid</p></ng-template>
+            </div>
+            <div class="modal-section">
+              <h3>🛡 What should we do next?</h3>
+              <button class="primary" (click)="reviewBaselineFromModal()" [disabled]="selectedBaseline.baseline.official_baseline">Check whether anything should be added, removed or updated</button>
+              <div *ngIf="baselineReview" class="review-box">
+                <p><b>{{baselineReview.recommendation}}</b></p>
+                <div class="review-columns">
+                  <div><h4>Checks</h4><ul><li *ngFor="let x of baselineReview.checks">{{x}}</li></ul></div>
+                  <div><h4>Possible changes</h4><ul><li *ngFor="let x of baselineReview.changes_to_consider">{{x}}</li></ul></div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-section">
+              <h3>🔒 Validation still required</h3>
+              <ul><li *ngFor="let x of selectedBaseline.baseline.required_validation">{{x}}</li></ul>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" (click)="closeBaselineModal()">Close</button>
+            <button class="primary" (click)="closeBaselineModal();quick('Explain '+selectedBaseline.baseline.baseline_id+' in simple language and compare it with V3.5.')">💬 Ask AI about this baseline</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Candidate explanation modal -->
+      <div class="modal-backdrop" *ngIf="candidateModalOpen && selectedCandidate" (click)="closeCandidateModal()">
+        <div class="research-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+          <div class="modal-head">
+            <div>
+              <span class="eyebrow">AI RESEARCH CANDIDATE · {{selectedCandidate.change_type}}</span>
+              <h2>{{selectedCandidate.title}}</h2>
+              <p>{{selectedCandidate.hypothesis}}</p>
+            </div>
+            <button class="modal-close" (click)="closeCandidateModal()">✕</button>
+          </div>
+          <div class="modal-scroll">
+            <div class="candidate-status-banner"><b>{{selectedCandidate.status||'PROPOSED'}}</b><span>{{selectedCandidate.source||'Research engine'}}</span></div>
+            <div class="modal-section"><h3>💡 Why did AI suggest this?</h3><p>{{selectedCandidate.why_considered}}</p></div>
+            <div class="modal-section"><h3>🔎 Research basis</h3><ul><li *ngFor="let x of selectedCandidate.research_basis">{{x}}</li></ul></div>
+            <div class="modal-section"><h3>⚙️ What happened in the backend?</h3><ol><li *ngFor="let x of selectedCandidate.backend_reasoning">{{x}}</li></ol></div>
+            <div class="modal-section"><h3>🧩 Exact proposed rule</h3><pre class="rule-box">{{selectedCandidate.rule_spec|json}}</pre></div>
+            <div class="modal-section" *ngIf="freezePreviewCandidate===selectedCandidate">
+              <h3>🔐 Pre-creation duplicate check</h3>
+              <p *ngIf="freezePreviewLoading">Comparing this complete rule with the frozen reference and every registry record…</p>
+              <p *ngIf="freezePreviewFailed">Preview failed. Review the rule again before registration.</p>
+              <ng-container *ngIf="freezePreview as report">
+                <p><b>{{report.decision}}</b></p>
+                <p>{{report.plain_english_rule}}</p>
+                <p>Source: {{report.source}} · Candidate ID: {{report.candidate_id||'not assigned'}} · Registry records checked: {{report.existing_baseline_count_checked}}</p>
+                <p>Canonical rule identity: <code>{{report.canonical_rule_identity||'unavailable'}}</code></p>
+                <pre class="rule-box">{{report.rule_components|json}}</pre>
+                <pre class="rule-box">{{report.canonical_rule_spec|json}}</pre>
+                <div *ngIf="report.matching_baseline_ids?.length"><b>Matching baselines:</b> {{report.matching_baseline_ids.join(', ')}}</div>
+                <div *ngIf="report.uncomparable_records?.length"><b>Uncomparable records:</b><ul><li *ngFor="let item of report.uncomparable_records">{{item.baseline_id}} — {{item.reason}}</li></ul></div>
+                <p *ngIf="report.comparison_error">Rule validation: {{report.comparison_error}}</p>
+                <small>The final persistence step repeats this comparison under the registry lock.</small>
+              </ng-container>
+            </div>
+            <div class="modal-section"><h3>🛡 Validation gates</h3><ul><li *ngFor="let x of selectedCandidate.validation">{{x}}</li></ul></div>
+            <div class="modal-section"><h3>🚧 Guardrails</h3><ul><li *ngFor="let x of selectedCandidate.guardrails">{{x}}</li></ul></div>
+          </div>
+          <div class="modal-foot">
+            <button class="secondary" (click)="closeCandidateModal()">Close</button>
+            <button class="secondary" *ngIf="freezePreviewCandidate!==selectedCandidate||freezePreviewFailed" (click)="freezeCandidate(selectedCandidate)">🔎 Review rule before freeze</button>
+            <button class="primary" *ngIf="freezePreview?.decision==='UNIQUE_RULE_ELIGIBLE'" [disabled]="!canConfirmFreezeCandidate" (click)="confirmFreezeCandidate()">{{freezeSubmitting?'Registering…':'🔒 Confirm registration'}}</button>
+          </div>
+        </div>
+      </div>
+
+<section *ngIf="lab==='intraday' && tab==='help'"><div class="help-grid"><div><span>1</span><h3>V3.5 is the control</h3><p>It stays frozen. New ideas never rewrite it.</p></div><div><span>2</span><h3>Every day is evidence</h3><p>Positive means net forward signal return after cost. Negative means net loss. No signal is not the same as a loss.</p></div><div><span>3</span><h3>Pending has a reason</h3><p>A candidate is pending only when it is eligible for that day but has not yet been evaluated. Once evaluated it becomes positive, negative, flat or no-signal.</p></div><div><span>4</span><h3>AI keeps researching</h3><p>When baselines weaken, the AI can review failures, test feature families and propose additions/removals/updates as separate hypotheses.</p></div><div><span>5</span><h3>Freeze means observe</h3><p>Freezing creates an exact rule and starts its observation clock. It does not mean profitable.</p></div><div><span>6</span><h3>Everything stays traceable</h3><p>Day → baseline → rule → signal → return → cost → comparison → research question.</p></div></div></section>
+    </main>
+  </div>
+</div>

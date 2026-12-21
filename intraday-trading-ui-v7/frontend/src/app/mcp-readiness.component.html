@@ -1,0 +1,55 @@
+<section class="mcp-readiness-page">
+  <div class="mcp-readiness-header">
+    <div>
+      <span class="eyebrow">LOCAL MODEL CONTEXT PROTOCOL</span>
+      <h2>Reusable Research Tools</h2>
+      <p>Offline-only tools reuse V7 evidence admission, financial calculations and Research Brief services.</p>
+    </div>
+    <button class="secondary" type="button" (click)="refresh()" [disabled]="loading">{{loading?'Checking…':'↻ Refresh'}}</button>
+  </div>
+  <p class="mcp-offline-banner" role="status">OFFLINE · stdio only · no public MCP endpoint · no provider or external AI requests</p>
+  <p *ngIf="loading" class="empty" role="status">Checking local tool and evidence readiness…</p>
+  <p *ngIf="error" class="mcp-error" role="alert">{{error}}</p>
+  <ng-container *ngIf="readiness as state">
+    <div class="mcp-status-grid">
+      <article class="panel">
+        <span class="eyebrow">MCP SERVER</span>
+        <h3>{{state.mcp_server.status}}</h3>
+        <p>{{state.mcp_server.transport}} · {{state.mcp_server.process_state.replaceAll('_',' ')}}</p>
+        <small>{{state.mcp_server.sdk}} · network endpoint exposed: {{state.mcp_server.network_endpoint_exposed?'yes':'no'}}</small>
+      </article>
+      <article class="panel">
+        <span class="eyebrow">ACTUAL EVIDENCE</span>
+        <h3>{{state.actual_evidence.status}}</h3>
+        <p>{{state.actual_evidence.eligible_source_count}} eligible source(s)</p>
+        <small>No actual company findings are available unless eligible local evidence is admitted.</small>
+      </article>
+      <article class="panel">
+        <span class="eyebrow">SYNTHETIC DEMONSTRATION</span>
+        <h3>{{state.synthetic_demonstration.status}}</h3>
+        <p>{{state.synthetic_demonstration.eligible_source_count}} fictional source(s)</p>
+        <small>Requires an explicit launch grant and synthetic=true on each call.</small>
+      </article>
+    </div>
+    <div class="panel">
+      <div class="section-title compact"><div><h3>Available MCP tools</h3><p>Each tool rechecks its scope and evidence before returning results.</p></div></div>
+      <article *ngFor="let tool of state.tools" class="mcp-tool-row">
+        <div><b>{{tool.name}}</b><p>{{tool.description}}</p></div>
+        <small>{{tool.authorization}}<br>{{tool.execution_limits}}</small>
+      </article>
+    </div>
+    <div class="mcp-two-column">
+      <div class="panel"><h3>Supported domains</h3><span *ngFor="let domain of state.supported_domains" class="pill">{{domain}}</span>
+        <p class="mcp-muted">Other domains remain unavailable until permitted evidence and a reviewed implementation exist.</p>
+      </div>
+      <div class="panel"><h3>Execution restrictions</h3><ul><li *ngFor="let restriction of state.restrictions">{{restriction}}</li></ul></div>
+    </div>
+    <div class="panel">
+      <h3>Recent sanitized executions</h3>
+      <p *ngIf="!state.recent_executions.length" class="empty">No local MCP calls have been recorded.</p>
+      <div *ngFor="let event of state.recent_executions" class="mcp-execution-row">
+        <b>{{event.tool}}</b><span>{{event.code}}</span><small>{{event.synthetic?'SYNTHETIC':'ACTUAL'}} · {{event.duration_ms}} ms · {{event.at}}</small>
+      </div>
+    </div>
+  </ng-container>
+</section>

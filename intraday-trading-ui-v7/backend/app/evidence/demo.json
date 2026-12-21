@@ -1,0 +1,22 @@
+{
+  "schema": "local.observations.v1",
+  "evidence_id": "DEMO-VOLUME-01",
+  "source": "V7 demonstration",
+  "provider": "Local fixtures",
+  "instrument": "RELIANCE-EQ",
+  "exchange": "NSE",
+  "domain": "technical_analysis",
+  "synthetic": true,
+  "observations": [
+    {
+      "date": "2025-01-06",
+      "metric": "volume",
+      "value": 1200
+    },
+    {
+      "date": "2025-01-07",
+      "metric": "volume",
+      "value": 1350
+    }
+  ]
+}

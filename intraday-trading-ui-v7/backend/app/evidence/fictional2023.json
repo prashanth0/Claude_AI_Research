@@ -1,0 +1,132 @@
+{
+  "version": "financial.statement.v1",
+  "evidence_id": "DEMO-FY-2023",
+  "company": "Fictional Demo Group",
+  "issuer_id": "DEMO-ONLY",
+  "synthetic": true,
+  "basis": "CONSOLIDATED",
+  "start": "2022-04-01",
+  "end": "2023-03-31",
+  "published": "2023-07-10T10:00:00+05:30",
+  "available": "2023-07-11T09:00:00+05:30",
+  "restatement": "ORIGINAL",
+  "observations": [
+    {
+      "metric": "revenue",
+      "reported": "1000",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Profit and loss",
+      "page": 1,
+      "definition": "revenue.v1"
+    },
+    {
+      "metric": "operating_profit",
+      "reported": "160",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Operating notes",
+      "page": 2,
+      "definition": "operating_profit.v1"
+    },
+    {
+      "metric": "pat",
+      "reported": "100",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Profit and loss",
+      "page": 3,
+      "definition": "pat.v1"
+    },
+    {
+      "metric": "assets",
+      "reported": "2000",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Balance sheet",
+      "page": 4,
+      "definition": "assets.v1"
+    },
+    {
+      "metric": "liabilities",
+      "reported": "1200",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Balance sheet",
+      "page": 5,
+      "definition": "liabilities.v1"
+    },
+    {
+      "metric": "borrowings",
+      "reported": "500",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Borrowings note",
+      "page": 6,
+      "definition": "borrowings.v1"
+    },
+    {
+      "metric": "equity",
+      "reported": "800",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Balance sheet",
+      "page": 7,
+      "definition": "equity.v1"
+    },
+    {
+      "metric": "cash",
+      "reported": "125",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Balance sheet",
+      "page": 8,
+      "definition": "cash.v1"
+    },
+    {
+      "metric": "cfo",
+      "reported": "200",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Cash flows",
+      "page": 9,
+      "definition": "cfo.v1"
+    },
+    {
+      "metric": "cfi",
+      "reported": "-170",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Cash flows",
+      "page": 10,
+      "definition": "cfi.v1"
+    },
+    {
+      "metric": "cff",
+      "reported": "-20",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Cash flows",
+      "page": 11,
+      "definition": "cff.v1"
+    },
+    {
+      "metric": "capex",
+      "reported": "-120",
+      "currency": "INR",
+      "unit": "CRORE",
+      "section": "Cash flows",
+      "page": 12,
+      "definition": "capex.v1"
+    },
+    {
+      "metric": "basic_eps",
+      "reported": "10.00",
+      "currency": "INR",
+      "unit": "INR_PER_SHARE",
+      "section": "EPS note",
+      "page": 13,
+      "definition": "basic_eps.v1"
+    }
+  ]
+}

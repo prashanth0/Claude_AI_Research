@@ -1,0 +1,8 @@
+# Preserve exact bytes of hash-protected fictional fixtures.
+/intraday-trading-ui-v7/backend/app/evidence/fictional2023.json -text
+/intraday-trading-ui-v7/backend/app/evidence/fictional2023.txt -text
+/intraday-trading-ui-v7/backend/app/evidence/fictional2024.json -text
+/intraday-trading-ui-v7/backend/app/evidence/fictional2024.txt -text
+/intraday-trading-ui-v7/backend/app/evidence/fictional2025.json -text
+/intraday-trading-ui-v7/backend/app/evidence/fictional2025.txt -text
+/intraday-trading-ui-v7/backend/app/fictional_domains_v1.json -text

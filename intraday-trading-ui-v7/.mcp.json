@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "v7-local-research": {
+      "type": "stdio",
+      "command": "C:\\Prashanth\\Software\\node-v22.24.0-win-x64\\node.exe",
+      "args": [
+        "C:\\Prashanth\\intraday-trading-ui-v7\\backend\\mcp\\server.cjs"
+      ]
+    }
+  }
+}

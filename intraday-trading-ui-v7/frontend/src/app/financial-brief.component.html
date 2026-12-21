@@ -1,0 +1,48 @@
+<section class="annual" [class.demo]="analysis.classification==='SYNTHETIC_ONLY'"
+         data-testid="financial-panel" [attr.data-classification]="analysis.classification">
+  <header>
+    <strong *ngIf="analysis.classification==='SYNTHETIC_ONLY'">Synthetic financial demonstration · Fictional figures only</strong>
+    <strong *ngIf="analysis.classification==='ADMITTED'">Reviewed financial evidence</strong>
+    <h3>{{analysis.company}}</h3>
+    <p>Annual consolidated accounts · Deterministic calculations · No AI analysis</p>
+  </header>
+  <p class="guide">Select a value to check its calculation and original statement. A dash means the result is unavailable.</p>
+  <div class="layout">
+    <div class="scroll" tabindex="0" aria-label="Annual comparison">
+      <table *ngFor="let group of [calculations, statements]; let first = first"
+             [attr.data-table]="first ? 'calculations' : 'reported'">
+        <caption>{{first ? 'Calculated metrics and trends' : 'Reported financial observations'}}</caption>
+        <thead><tr><th scope="col">Metric</th><th scope="col" *ngFor="let p of analysis.periods">{{p}}</th></tr></thead>
+        <tbody><tr *ngFor="let row of group" [attr.data-metric]="row.key">
+          <th scope="row">{{row.label}}<small>{{row.unit}}</small></th>
+          <td *ngFor="let p of analysis.periods">
+            <button type="button" *ngIf="row.cells.get(p) as cell; else gap" (click)="select(cell)"
+                [attr.aria-label]="row.label+' '+p+' '+cell.value+' '+row.unit" [attr.aria-pressed]="cell===selected">
+              {{cell.value}}<small *ngIf="direction(cell) as trend">{{trend}}</small>
+            </button>
+            <ng-template #gap><span aria-label="Unavailable">—</span></ng-template>
+          </td></tr></tbody>
+      </table>
+    </div>
+    <aside aria-live="polite" *ngIf="selected as cell" data-testid="financial-proof">
+      <b>{{cell.label}} · {{cell.period}}</b>
+      <p>{{method}}</p>
+      <article *ngFor="let o of sources">
+        <strong>{{o.citation}}</strong>
+        <p>{{o.label}} · {{o.period}}</p>
+        <p>Original {{o.reported}} {{o.unit}}<br>Normalized {{o.value}} {{o.normalized_unit}}</p>
+        <p>{{o.document}} · p. {{o.page}} · {{o.section}}<span *ngIf="o.table_name"> · {{o.table_name}}</span></p>
+        <small>{{o.record}}</small><small>Definition {{o.definition}}</small>
+        <small>Published {{o.published}}</small><small>Available {{o.available}}</small>
+        <small>{{o.restatement}} · {{o.verification}}</small>
+        <details><summary>Source SHA-256</summary><code>{{o.document_sha256}}</code></details>
+      </article>
+    </aside>
+  </div>
+  <div *ngIf="analysis.missing.length" class="gap"><h4>Missing inputs and withheld results</h4>
+    <p *ngFor="let item of analysis.missing">{{item}}</p></div>
+  <footer>
+    <div><h4>Draft research questions</h4><ul><li *ngFor="let q of analysis.questions">{{q}}</li></ul></div>
+    <div><h4>Calculation limits</h4><ul><li *ngFor="let note of analysis.limitations">{{note}}</li></ul></div>
+  </footer>
+</section>

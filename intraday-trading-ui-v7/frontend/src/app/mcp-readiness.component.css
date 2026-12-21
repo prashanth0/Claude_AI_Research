@@ -1,0 +1,16 @@
+.mcp-readiness-page{display:grid;gap:16px}
+.mcp-readiness-header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.mcp-readiness-header h2{margin:6px 0}
+.mcp-readiness-header p,.mcp-tool-row p{margin:4px 0;color:#9eabc0}
+.mcp-offline-banner{padding:12px 16px;border:1px solid #275443;border-radius:12px;background:#10251f;color:#a8e4c4;font-weight:700}
+.mcp-error{padding:12px;border:1px solid #82434b;border-radius:10px;color:#ffb6bd}
+.mcp-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mcp-status-grid h3{margin:8px 0}
+.mcp-status-grid small,.mcp-tool-row small,.mcp-muted{color:#9eabc0}
+.mcp-tool-row,.mcp-execution-row{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:13px 0;border-top:1px solid #27344a}
+.mcp-tool-row small{text-align:right;max-width:48%}
+.mcp-two-column{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mcp-two-column ul{padding-left:20px;color:#b8c5d8}
+.mcp-execution-row span{min-width:120px;color:#a8e4c4}
+.mcp-execution-row small{color:#9eabc0;text-align:right}
+@media(max-width:850px){.mcp-status-grid,.mcp-two-column{grid-template-columns:1fr}.mcp-tool-row,.mcp-execution-row{align-items:flex-start;flex-direction:column}.mcp-tool-row small,.mcp-execution-row small{text-align:left;max-width:none}}

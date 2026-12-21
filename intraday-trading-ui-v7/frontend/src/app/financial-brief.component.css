@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+:host{display:block;min-width:0}
+.annual{--accent:#136a66;--tint:#effbf7;border:1px solid #d8dee9;border-radius:14px;overflow:hidden;color:#182033;background:white;font-size:14px;line-height:1.45;margin:18px 0;container-type:inline-size}
+.annual.demo{--accent:#5540ad;--tint:#f2f0ff}
+header{background:var(--tint);padding:17px 20px;border-left:4px solid var(--accent)}
+header strong,article strong{color:var(--accent);font-size:12px;letter-spacing:.03em}
+p,h3,h4,ul{margin:5px 0}
+h3{font-size:21px;letter-spacing:-.03em}
+.guide,footer,.gap{padding:12px 18px;font-size:13px}
+.layout,footer{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(228px,1fr);gap:16px;padding:0 16px 18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-bottom:14px;min-width:465px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+caption,th:first-child{text-align:left}
+caption{font-size:15px;font-weight:700;padding:8px 0}
+th,td{padding:6px;border-bottom:1px solid #e6e9f3}
+thead th{white-space:nowrap;background:#f6f7fb;color:#4b5670;font-size:12px}
+small{display:block;color:#59657e;font-weight:450;font-size:11px}
+button{width:100%;background:white;border:1px solid transparent;border-radius:6px;color:var(--accent);font:inherit;font-weight:650;padding:6px;text-align:right;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+aside{align-self:start;position:sticky;top:12px;background:#f8f9fd;border-radius:10px;border:1px solid #e6e9f3;padding:14px;font-size:13px;overflow-wrap:anywhere}
+article{border-top:1px solid #dfe3ed;padding:10px 0}
+summary{cursor:pointer;margin-top:6px;font-size:12px;color:var(--accent)}
+code{font-size:11px}
+.gap{background:#fff7ea;color:#76471a;margin-bottom:14px}
+footer{grid-template-columns:repeat(2,1fr);padding-top:14px;border-top:1px solid #edf0f6}
+li{margin:6px 0}ul{padding-left:16px}
+@container (max-width:780px){.layout,footer{grid-template-columns:minmax(0,1fr)}aside{position:static;grid-row:1}}

@@ -1,0 +1,68 @@
+<section class="readiness" aria-label="Evidence readiness">
+  <div class="intro"><div><b class="eyebrow">LOCAL EVIDENCE</b>
+    <h2>Which sources can support a brief?</h2>
+    <p>Inspect the checks, coverage and usage rights for each source. A dataset pair counts as one entry.</p>
+  </div><button type="button" (click)="reload()" [disabled]="busy">Recheck</button></div>
+  <p *ngIf="busy" role="status">Verifying local evidence…</p>
+  <p *ngIf="error" class="alert" role="alert">{{error}}</p>
+  <ng-container *ngIf="!busy && !error">
+    <div class="stats" aria-label="Source totals">
+      <div><span>Registered</span><strong>{{records.length}}</strong></div>
+      <div><span>Market evidence admitted</span><strong>{{admitted}}</strong></div>
+      <div><span>Conflicting</span><strong>{{conflicts}}</strong></div>
+      <div><span>Synthetic only</span><strong>{{synthetic}}</strong></div>
+    </div>
+    <p class="scope" data-testid="domain-coverage"><b>Usable market domains</b> {{domains.length ? domains.join(', ') : 'None'}}
+      <span>Catalog entries describe the inspected snapshot. Recheck validates the catalog and registered local inputs.</span>
+    </p>
+    <app-filing-coverage [rows]="filings"></app-filing-coverage>
+    <div class="filters">
+      <label>Find evidence<input type="search" [(ngModel)]="search" (ngModelChange)="filter()" placeholder="Symbol, source or ID"></label>
+      <label>Collection<select [(ngModel)]="group" (ngModelChange)="filter()"><option value="">All sources</option>
+        <option *ngFor="let g of groups" [value]="g">{{g}}</option></select></label>
+      <label>Domain<select [(ngModel)]="domain" (ngModelChange)="filter()"><option value="">All domains</option>
+        <option *ngFor="let d of categories" [value]="d">{{label(d) | titlecase}}</option></select></label>
+      <label>Admission<select data-testid="admission-filter" [(ngModel)]="state" (ngModelChange)="filter()"><option value="">All statuses</option>
+        <option *ngFor="let s of statuses" [value]="s">{{label(s) | titlecase}}</option></select></label>
+      <button type="button" (click)="clear()">Clear</button>
+    </div>
+    <div class="columns" *ngIf="filtered.length; else none">
+      <section class="list">
+        <header><b aria-live="polite">{{filtered.length}} matching entries</b><small>{{page+1}} / {{pages}}</small></header>
+        <button class="entry" *ngFor="let row of visible" (click)="selected=row" [attr.aria-pressed]="row===selected">
+          <span><b>{{row.instrument}}</b><small>{{row.source}} · {{row.start || 'Undated'}}</small></span>
+          <em [attr.data-state]="row.status">{{label(row.status)}}</em>
+        </button>
+        <footer><button [disabled]="!page" (click)="move(page-1)">Previous</button>
+          <button [disabled]="page+1>=pages" (click)="move(page+1)">Next</button></footer>
+      </section>
+      <article class="detail" *ngIf="selected as row" aria-live="polite">
+        <span class="eyebrow">{{row.evidence_id}}</span>
+        <h2>{{row.instrument}}</h2><em [attr.data-state]="row.status">{{label(row.status)}}</em>
+        <p class="reason">{{row.reason}}</p>
+        <div class="action"><b>What to do next</b><p>{{row.action}}</p></div>
+        <dl>
+          <dt>Source</dt><dd>{{row.source}} · {{row.provider}}</dd>
+          <dt>Domain</dt><dd>{{label(row.domain)}} · {{row.exchange}}</dd>
+          <dt>Coverage</dt><dd>{{row.start || 'Unknown'}} – {{row.end || 'Unknown'}}</dd>
+          <dt>Published</dt><dd>{{row.published || 'Unknown'}}</dd>
+          <dt>Available</dt><dd>{{row.available || 'Unknown'}}</dd>
+          <dt>Acquired</dt><dd>{{row.acquired || 'Unknown'}}</dd>
+          <dt>File status</dt><dd>{{label(row.availability)}} · {{label(row.integrity)}}</dd>
+          <ng-container *ngIf="row.retention_until"><dt>Retention ends</dt><dd>{{row.retention_until}}</dd></ng-container>
+          <dt>Provenance</dt><dd>{{label(row.provenance)}}</dd>
+          <dt>Usage rights</dt><dd>{{label(row.permission)}} · {{label(row.permission_kind)}}</dd>
+          <dt>Scope</dt><dd>{{row.permission_scope.join(', ') || 'No approved use'}}</dd>
+          <dt>Restrictions</dt><dd>{{row.restrictions.join(', ') || 'Review required'}}</dd>
+          <dt>Quality</dt><dd>{{label(row.quality)}}</dd>
+          <dt>Checked</dt><dd>{{row.verified_on}} · {{row.verification_method}}</dd>
+        </dl>
+        <p *ngFor="let item of row.limitations" class="fine">{{item}}</p>
+        <details><summary>Location and fingerprints</summary>
+          <p>{{row.artifact}} · {{row.location}}</p><code>{{row.sha256}}</code>
+          <p *ngIf="row.other_sha256">{{row.schema_version==='financial.statement.v1' ? 'Source document' : 'Recovery copy'}}</p><code>{{row.other_sha256}}</code></details>
+      </article>
+    </div>
+    <ng-template #none><p role="status">No matching evidence. Clear the filters to see all sources.</p></ng-template>
+  </ng-container>
+</section>
